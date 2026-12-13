@@ -1,0 +1,42 @@
+# Known limitations (Phase 6, 2026-12-13)
+
+These are stated plainly. None is hidden by a PASS elsewhere.
+
+## Validation
+- **No real-user validation.** No interviews, usability sessions, user counts or satisfaction data exist. Product rationale rests on documented API friction and our own task walkthroughs (`docs/research.md`).
+- **No physical mobile device.** Touch, pinch, touch range selection and responsive layout were verified only by Chromium touch emulation (CDP touch events, `isMobile`, DPR 3). Real iOS Safari and Android Chrome behaviour, including scroll interplay on actual hardware, is NOT RUN.
+- **One machine and one engine** for benchmarks: an Apple M2 on battery, Chromium 143. Firefox and Safari were not run.
+
+## Data and provider
+- **Twelve Data timestamps are minute-resolution** for the price stream we observed. Without provider event IDs, a repeated price within the same minute can't be told apart from a duplicate, so it is counted under "duplicate / superseded". In one 70 s Local Live sample, 23–33 events were counted this way. Order within a minute is arrival order; authoritative history later reconciles it.
+- **Volume:** Twelve Data BTC/USD history carried no volume in our checks ("Volume unavailable: 119" on screen), so range volume is `null`. Day-volume deltas are used only when every tick in the bucket has them.
+- **Backfill completeness depends on the provider.** After a real 70 s relay outage, REST history did not contain one interval. The lens shows it as **missing** (coverage 99.72%) rather than inventing a candle.
+- **Market sessions:** only BTC/USD has a built-in session model (continuous 24/7). Other symbols report coverage as unknown (`null`) unless the integrator supplies `expectedSession`.
+- **Late ticks** for buckets older than the 240-bucket event window (4 h at 1m) are treated as superseded and are not merged. Authoritative history is expected to correct those buckets.
+
+## Performance
+- Each **new 1m bucket and each historical correction** re-runs the integrity scan over the retained history: about 4.2 ms median at 50,000 candles on the benchmark machine. Lightweight Charts applies the equivalent update in about 0.3–0.7 ms without integrity bookkeeping. A tail-incremental scan is possible future work.
+- With the **whole 50,000-candle dataset in view**, render CPU is about 3.1 ms per frame, against about 1.5 ms for Lightweight Charts on the same machine.
+- Frame-cadence results (16.7 ms median, no frame over 25 ms) apply to this machine and its 60 Hz display only.
+
+## Lifecycle and memory
+- Cleanup was verified through resource accounting:
+  - unit tests: 200 create/destroy cycles;
+  - relay diagnostics: streams, socket subscriptions and connections back to 0 after destroy, reload, real navigation and browser close;
+  - automated heap readings over CDP.
+- No manual Chrome DevTools heap snapshot was taken. Absence of a demonstrated leak is not proof that none exists.
+- **Back-forward cache:** the demo destroys everything on `pagehide` and reloads on a persisted `pageshow`. In our run, returning with Back showed a fresh Simulation page with 0 relay streams. We did not determine whether Chromium actually used the bfcache.
+
+## Security and data hygiene
+- Raw series live in private class fields, not globals or DOM attributes. That is hygiene, **not** confidentiality: anyone with DevTools can read what reaches the browser.
+- The Twelve Data key is read only by the localhost relay process. A credential scan of history, working tree, `dist` and evidence images found no occurrence of the key.
+- `docs/evidence/phase4-live.png`, `phase6-local-live.png`, `phase6-live-recovered.png` and `phase6-live-verify.log` contain Twelve Data-derived BTC/USD prices. The repository is private. Remove or redact them before making it public unless display rights are confirmed.
+
+## Deployment
+- **Not deployed.** No Vercel or Netlify CLI or login exists on the development machine. `vercel.json` builds the Simulation-only demo (`npm run build:demo`, output `dist/demo`) with a strict Content-Security-Policy. That build was verified locally under the same CSP on a non-localhost hostname: no `/api` requests, no CSP violations, no page errors.
+- Public display of live Twelve Data prices is **not authorized** by anything in this repository (see `docs/data-provider.md`). The public demo must stay in Simulation mode until written permission exists.
+
+## Scope
+- **No Flutter implementation exists.** Only portable contracts exist: explicit types, pure math, platform-neutral geometry, and injected clocks and transports (see `docs/architecture.md`).
+- Timeframes are limited to 1m, 5m, 15m and 1h. There are no indicators, drawing tools or multiple panes, by design (`docs/research.md`, Rejected scope).
+- Only one symbol per chart instance. Multiple symbols need multiple instances; the relay's shared socket multiplexes symbols server-side.

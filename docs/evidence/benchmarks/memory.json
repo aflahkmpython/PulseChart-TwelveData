@@ -1,0 +1,107 @@
+{
+ "browser": "143.0.7499.4",
+ "errors": [],
+ "log": [
+  {
+   "phase": "baseline",
+   "result": null,
+   "heapMB": 1.62,
+   "dom": {
+    "documents": 1,
+    "nodes": 15,
+    "jsEventListeners": 26
+   }
+  },
+  {
+   "phase": "after load 50k history",
+   "result": 50000,
+   "heapMB": 14.16,
+   "dom": {
+    "documents": 1,
+    "nodes": 18,
+    "jsEventListeners": 34
+   }
+  },
+  {
+   "phase": "after 36k ticks (10 simulated hours)",
+   "result": {
+    "events": 256,
+    "gaps": 1,
+    "duplicates": 372,
+    "reconnects": 8,
+    "finalizedCandles": 49999,
+    "expected": 50001
+   },
+   "heapMB": 18.64,
+   "dom": {
+    "documents": 1,
+    "nodes": 18,
+    "jsEventListeners": 34
+   }
+  },
+  {
+   "phase": "after 72k ticks (20 simulated hours)",
+   "result": {
+    "events": 256,
+    "gaps": 1,
+    "duplicates": 744,
+    "reconnects": 16,
+    "finalizedCandles": 49999,
+    "expected": 50001
+   },
+   "heapMB": 18.56,
+   "dom": {
+    "documents": 1,
+    "nodes": 18,
+    "jsEventListeners": 34
+   }
+  },
+  {
+   "phase": "after 108k ticks (30 simulated hours)",
+   "result": {
+    "events": 256,
+    "gaps": 1,
+    "duplicates": 1116,
+    "reconnects": 24,
+    "finalizedCandles": 49999,
+    "expected": 50001
+   },
+   "heapMB": 18.55,
+   "dom": {
+    "documents": 1,
+    "nodes": 18,
+    "jsEventListeners": 34
+   }
+  },
+  {
+   "phase": "after teardown",
+   "result": true,
+   "heapMB": 1.97,
+   "dom": {
+    "documents": 1,
+    "nodes": 15,
+    "jsEventListeners": 26
+   }
+  },
+  {
+   "phase": "after 50 create/destroy cycles",
+   "result": 0,
+   "heapMB": 2.06,
+   "dom": {
+    "documents": 1,
+    "nodes": 15,
+    "jsEventListeners": 26
+   }
+  },
+  {
+   "phase": "after 100 create/destroy cycles",
+   "result": 0,
+   "heapMB": 2.06,
+   "dom": {
+    "documents": 1,
+    "nodes": 15,
+    "jsEventListeners": 26
+   }
+  }
+ ]
+}

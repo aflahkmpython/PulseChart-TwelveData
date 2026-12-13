@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseChart · TypeScript consumer</title>
+<script type="importmap">{ "imports": { "pulsechart": "/dist/lib/pulsechart.min.js" } }</script>
+<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef6;margin:16px}#chart{width:100%;height:360px}pre{font-size:12px}</style>
+</head>
+<body>
+<h1>TypeScript consumer</h1>
+<p>Compiled with <code>tsc -p examples/typescript</code> against the emitted declarations; runs the minified artifact through an import map.</p>
+<div id="chart"></div>
+<pre id="out">running…</pre>
+<script type="module" src="./build/main.js"></script>
+</body>
+</html>

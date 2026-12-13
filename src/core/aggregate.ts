@@ -12,8 +12,15 @@ export class TickAggregator {
   private readonly seen = new Map<string, Set<string>>();
   private readonly authoritative = new Map<string, Set<number>>();
   private readonly seeds = new Map<string, Map<number, Candle>>();
-  constructor(private readonly timeframe: Timeframe, private readonly maxBuckets = 5000, private readonly maxEventsPerBucket = 512) {
-    if (!Number.isInteger(maxBuckets) || maxBuckets < 1 || !Number.isInteger(maxEventsPerBucket) || maxEventsPerBucket < 1) throw new RangeError("invalid retention");
+  /** Buckets below this watermark no longer have raw events; late ticks for them are superseded (authoritative history reconciles them). */
+  private readonly eventWatermark = new Map<string, number>();
+  /**
+   * @param maxBuckets candle buckets retained per symbol.
+   * @param maxEventsPerBucket raw tick events kept per bucket.
+   * @param maxEventBuckets buckets whose raw events are kept for late-tick rebuilds (default 240 = 4 h of 1m buckets).
+   */
+  constructor(private readonly timeframe: Timeframe, private readonly maxBuckets = 5000, private readonly maxEventsPerBucket = 512, private readonly maxEventBuckets = 240) {
+    if (!Number.isInteger(maxBuckets) || maxBuckets < 1 || !Number.isInteger(maxEventsPerBucket) || maxEventsPerBucket < 1 || !Number.isInteger(maxEventBuckets) || maxEventBuckets < 1) throw new RangeError("invalid retention");
   }
   push(tick: Tick): AggregateResult {
     if (!tick.symbol || !Number.isSafeInteger(tick.t) || tick.t < 0 || !Number.isFinite(tick.price) || tick.price <= 0 || (tick.dayVolume !== undefined && (!Number.isFinite(tick.dayVolume) || tick.dayVolume < 0))) throw new TypeError("invalid tick");
@@ -28,6 +35,8 @@ export class TickAggregator {
     if (!seen) { seen = new Set(); this.seen.set(tick.symbol, seen); }
     const previous = candleBuckets.get(bucket);
     if (this.authoritative.get(tick.symbol)?.has(bucket) && previous) return { candle: previous, corrected: false, duplicate: true, finalized:[] };
+    // Too late to rebuild without the evicted raw events: never overwrite the candle with a partial recomputation.
+    if (bucket < (this.eventWatermark.get(tick.symbol) ?? -Infinity)) return { candle: previous ?? { t: bucket, o: tick.price, h: tick.price, l: tick.price, c: tick.price, v: null, rev: 0, closed: true }, corrected: false, duplicate: true, finalized:[] };
     if (seen.has(seenKey) && previous) return { candle: previous, corrected: false, duplicate: true, finalized:[] };
     const events = eventBuckets.get(bucket) ?? [];
     if (events.length >= this.maxEventsPerBucket) throw new RangeError("event cache full; bucket incomplete");
@@ -50,12 +59,12 @@ export class TickAggregator {
     const seeded=this.seeds.get(tick.symbol)?.get(bucket);
     const candle: Candle = { t: bucket, o: seeded?.o??prices[0]!, h: Math.max(seeded?.h??-Infinity,...prices), l: Math.min(seeded?.l??Infinity,...prices), c: prices[prices.length - 1]!, v: seeded?null:volume, rev: (previous?.rev ?? 0) + 1, closed: previous?.closed ?? false };
     candleBuckets.set(bucket, candle);
-    while (eventBuckets.size > this.maxBuckets) {
-      const oldest = Math.min(...eventBuckets.keys());
-      for (const e of eventBuckets.get(oldest) ?? []) seen.delete(`${oldest}|${e.key}`);
-      eventBuckets.delete(oldest); candleBuckets.delete(oldest); this.authoritative.get(tick.symbol)?.delete(oldest); this.seeds.get(tick.symbol)?.delete(oldest);
+    if (eventBuckets.size > this.maxEventBuckets) {
+      const drop = [...eventBuckets.keys()].sort((a, b) => a - b).slice(0, eventBuckets.size - this.maxEventBuckets);
+      for (const oldest of drop) { for (const e of eventBuckets.get(oldest) ?? []) seen.delete(`${oldest}|${e.key}`); eventBuckets.delete(oldest); }
+      this.eventWatermark.set(tick.symbol, Math.max(this.eventWatermark.get(tick.symbol) ?? -Infinity, drop[drop.length - 1]! + durations[this.timeframe]));
     }
-    while (candleBuckets.size > this.maxBuckets) { const oldest = Math.min(...candleBuckets.keys()); candleBuckets.delete(oldest); this.authoritative.get(tick.symbol)?.delete(oldest); this.seeds.get(tick.symbol)?.delete(oldest); }
+    this.trimCandles(tick.symbol, candleBuckets);
     return { candle, corrected: previous !== undefined && tick.t < (events[events.length - 2]?.t ?? tick.t), duplicate: false, finalized };
   }
   reconcile(symbol: string, history: readonly Candle[]): void {
@@ -74,7 +83,12 @@ export class TickAggregator {
       for (const event of oldEvents) this.seen.get(symbol)?.delete(`${item.t}|${event.key}`);
       this.bySymbol.get(symbol)?.delete(item.t);
     }
-    while (candles.size > this.maxBuckets) { const oldest=Math.min(...candles.keys()); candles.delete(oldest); authoritative.delete(oldest); seeds.delete(oldest); }
+    this.trimCandles(symbol, candles);
+  }
+  /** Evicts the oldest candle buckets beyond maxBuckets in one sorted pass (O(n log n), not O(n^2)). */
+  private trimCandles(symbol: string, candles: Map<number, Candle>): void {
+    if (candles.size <= this.maxBuckets) return;
+    for (const oldest of [...candles.keys()].sort((a, b) => a - b).slice(0, candles.size - this.maxBuckets)) { candles.delete(oldest); this.authoritative.get(symbol)?.delete(oldest); this.seeds.get(symbol)?.delete(oldest); }
   }
   get(symbol: string): readonly Candle[] { return [...(this.candles.get(symbol)?.values() ?? [])].sort((a,b) => a.t - b.t).map(c=>({...c})); }
   retainedEvents(symbol: string): number { return [...(this.bySymbol.get(symbol)?.values() ?? [])].reduce((n, e) => n + e.length, 0); }

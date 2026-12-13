@@ -1,0 +1,1162 @@
+{
+ "browserVersion": "143.0.7499.4",
+ "headless": false,
+ "runs": [
+  {
+   "library": "PulseChart",
+   "env": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+    "dpr": 1,
+    "viewport": {
+     "w": 1300,
+     "h": 800
+    },
+    "cores": 8,
+    "deviceMemoryGB": 8,
+    "crossOriginIsolated": false
+   },
+   "sizes": {
+    "1000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 0.7,
+      "p95": 3.3,
+      "min": 0.4,
+      "max": 3.4
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 17.3,
+      "min": 15.2,
+      "max": 17.6
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.3
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.3
+     },
+     "correction": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0.1,
+      "max": 0.2
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0.1,
+      "max": 0.2
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.3,
+      "min": 0,
+      "max": 0.3
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 0.4,
+      "p95": 0.5,
+      "min": 0,
+      "max": 1.1
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.2,
+      "p95": 0.5,
+      "min": 0,
+      "max": 0.7
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.2,
+       "min": 0,
+       "max": 2.1
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.5,
+       "p95": 1,
+       "min": 0.1,
+       "max": 1.9
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.8,
+       "p95": 1.7,
+       "min": 0.1,
+       "max": 2.1
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 1.3,
+      "p95": 1.5,
+      "min": 1.1,
+      "max": 1.6
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.3
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 0.9,
+       "p95": 1.2,
+       "min": 0.5,
+       "max": 2.4
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 1000,
+      "displayCandles": 1000,
+      "unknownVolume": 0
+     }
+    },
+    "10000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 3,
+      "p95": 5.6,
+      "min": 2.5,
+      "max": 5.7
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.7,
+      "p95": 17.4,
+      "min": 15.7,
+      "max": 17.5
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 1.4
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 0.9,
+      "p95": 1,
+      "min": 0.8,
+      "max": 1.2
+     },
+     "correction": {
+      "n": 20,
+      "median": 0.8,
+      "p95": 0.9,
+      "min": 0.7,
+      "max": 1
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 0.5,
+      "p95": 0.6,
+      "min": 0.4,
+      "max": 0.6
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 0.7,
+      "p95": 0.8,
+      "min": 0.6,
+      "max": 0.9
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 1.1,
+      "p95": 1.7,
+      "min": 0,
+      "max": 1.8
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.1
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 0.6,
+      "p95": 0.7,
+      "min": 0.5,
+      "max": 0.9
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.4,
+      "p95": 0.7,
+      "min": 0.1,
+      "max": 1.3
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0.1,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.2
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.1,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.6,
+       "p95": 0.9,
+       "min": 0.2,
+       "max": 1
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.3
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 1.1,
+       "p95": 1.8,
+       "min": 0.5,
+       "max": 2.3
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 1.6,
+      "p95": 1.9,
+      "min": 1.3,
+      "max": 2
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.8,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.1
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 1.8,
+       "p95": 2,
+       "min": 0.6,
+       "max": 2.6
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 10000,
+      "displayCandles": 1112,
+      "unknownVolume": 0
+     }
+    },
+    "50000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 9.2,
+      "p95": 25.5,
+      "min": 8.4,
+      "max": 32.2
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.5,
+      "p95": 26.7,
+      "min": 9.3,
+      "max": 32.8
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.1
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 1.8
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 4.3,
+      "p95": 6.2,
+      "min": 4.1,
+      "max": 6.9
+     },
+     "correction": {
+      "n": 20,
+      "median": 4.2,
+      "p95": 6.4,
+      "min": 4,
+      "max": 6.7
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 2.5,
+      "p95": 2.7,
+      "min": 2.4,
+      "max": 3.1
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 3.6,
+      "p95": 4.2,
+      "min": 3.5,
+      "max": 4.3
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 3.9,
+      "p95": 8.2,
+      "min": 0,
+      "max": 8.4
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.1
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 3.2,
+      "p95": 3.3,
+      "min": 3,
+      "max": 3.4
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.3,
+      "p95": 0.6,
+      "min": 0,
+      "max": 0.6
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.3
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.5,
+       "p95": 0.8,
+       "min": 0,
+       "max": 0.9
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.6,
+       "p95": 1.3,
+       "min": 0.1,
+       "max": 1.6
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 3.5,
+      "p95": 3.9,
+      "min": 3,
+      "max": 5.9
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.1
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 3.8,
+       "p95": 4.6,
+       "min": 3.2,
+       "max": 5.7
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 50000,
+      "displayCandles": 1112,
+      "unknownVolume": 0
+     }
+    }
+   },
+   "errors": []
+  },
+  {
+   "library": "PulseChart",
+   "env": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+    "dpr": 2,
+    "viewport": {
+     "w": 1300,
+     "h": 800
+    },
+    "cores": 8,
+    "deviceMemoryGB": 8,
+    "crossOriginIsolated": false
+   },
+   "sizes": {
+    "1000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 1.1,
+      "p95": 1.6,
+      "min": 0.9,
+      "max": 3.1
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.7,
+      "p95": 16.8,
+      "min": 15.8,
+      "max": 17.5
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.2
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.4
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0.1,
+      "max": 0.2
+     },
+     "correction": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.2,
+      "min": 0.1,
+      "max": 0.2
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.3
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.4,
+      "min": 0,
+      "max": 0.5
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.5,
+      "p95": 0.8,
+      "min": 0.2,
+      "max": 0.9
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.3
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.4
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.7,
+       "p95": 1,
+       "min": 0.3,
+       "max": 1.1
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.4
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.9,
+       "p95": 1.7,
+       "min": 0.2,
+       "max": 2.5
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 1.1,
+      "p95": 1.4,
+      "min": 0.8,
+      "max": 1.7
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 1.1,
+       "p95": 1.3,
+       "min": 0.6,
+       "max": 1.7
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 1000,
+      "displayCandles": 1000,
+      "unknownVolume": 0
+     }
+    },
+    "10000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 4.9,
+      "p95": 5.9,
+      "min": 4.5,
+      "max": 6.3
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 17.5,
+      "min": 15.7,
+      "max": 17.6
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 1.2
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 0.8,
+      "p95": 1,
+      "min": 0.8,
+      "max": 1.4
+     },
+     "correction": {
+      "n": 20,
+      "median": 0.8,
+      "p95": 1,
+      "min": 0.7,
+      "max": 1.2
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 0.5,
+      "p95": 0.6,
+      "min": 0.4,
+      "max": 0.6
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 0.7,
+      "p95": 0.8,
+      "min": 0.6,
+      "max": 0.8
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 1.1,
+      "p95": 1.7,
+      "min": 0,
+      "max": 1.7
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 0.6,
+      "p95": 0.7,
+      "min": 0.5,
+      "max": 0.9
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.2,
+      "p95": 0.4,
+      "min": 0.1,
+      "max": 0.9
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.2
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.7,
+       "min": 15.6,
+       "max": 17.8
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.3,
+       "p95": 0.9,
+       "min": 0,
+       "max": 1.3
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.5,
+       "p95": 1.5,
+       "min": 0.1,
+       "max": 2.4
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 1.1,
+      "p95": 1.5,
+      "min": 1,
+      "max": 1.6
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.1
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 1.9,
+       "p95": 2.5,
+       "min": 0.8,
+       "max": 2.6
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 10000,
+      "displayCandles": 1112,
+      "unknownVolume": 0
+     }
+    },
+    "50000": {
+     "initSetHistoryCpu": {
+      "n": 20,
+      "median": 19.4,
+      "p95": 22.9,
+      "min": 16.9,
+      "max": 23.5
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 20.2,
+      "p95": 24.1,
+      "min": 17.6,
+      "max": 29.3
+     },
+     "visibleQuery120": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "tickAggregate": {
+      "n": 500,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 6.7
+     },
+     "chartPushUpdate_openCandleRevision": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "chartPushUpdate_newBucket": {
+      "n": 20,
+      "median": 4.9,
+      "p95": 8.5,
+      "min": 4.5,
+      "max": 9.9
+     },
+     "correction": {
+      "n": 20,
+      "median": 4.9,
+      "p95": 8.5,
+      "min": 4.5,
+      "max": 8.9
+     },
+     "aggregate1mTo1h": {
+      "n": 20,
+      "median": 3,
+      "p95": 3.6,
+      "min": 2.6,
+      "max": 3.8
+     },
+     "aggregate1mTo5m": {
+      "n": 20,
+      "median": 5,
+      "p95": 8.6,
+      "min": 4.1,
+      "max": 9.7
+     },
+     "setTimeframe": {
+      "n": 20,
+      "median": 5.1,
+      "p95": 15.3,
+      "min": 0,
+      "max": 18.9
+     },
+     "rangeAnalytics120": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.2,
+      "min": 0,
+      "max": 13.9
+     },
+     "rangeAnalyticsAll": {
+      "n": 20,
+      "median": 3.7,
+      "p95": 5.3,
+      "min": 3.3,
+      "max": 7.2
+     },
+     "baseRender_defaultView": {
+      "n": 30,
+      "median": 0.2,
+      "p95": 0.6,
+      "min": 0.1,
+      "max": 0.7
+     },
+     "overlayRender": {
+      "n": 30,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.2
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.1,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.1
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.2,
+       "p95": 0.5,
+       "min": 0,
+       "max": 0.7
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.6,
+       "min": 15.6,
+       "max": 17.8
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 8.9
+      },
+      "renderCpu": {
+       "n": 120,
+       "median": 0.6,
+       "p95": 1.3,
+       "min": 0,
+       "max": 1.5
+      },
+      "renders": 120,
+      "over16_7ms": 0
+     },
+     "baseRender_fullDataset": {
+      "n": 20,
+      "median": 3.8,
+      "p95": 4.5,
+      "min": 3.5,
+      "max": 4.8
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.3,
+       "min": 15.6,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.1
+      },
+      "renderCpu": {
+       "n": 60,
+       "median": 3.6,
+       "p95": 4.4,
+       "min": 2.2,
+       "max": 5.1
+      },
+      "renders": 60,
+      "over16_7ms": 0
+     },
+     "visibleAtFullView": {
+      "visibleCandles": 50000,
+      "displayCandles": 1112,
+      "unknownVolume": 0
+     }
+    }
+   },
+   "errors": []
+  }
+ ]
+}

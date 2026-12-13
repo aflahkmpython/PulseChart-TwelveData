@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseChart · vanilla JavaScript consumer</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef6;margin:16px}
+  #chart{width:100%;height:360px;border:1px solid #243247;border-radius:8px}
+  button{margin:8px 4px 8px 0}
+  pre{font-size:12px;background:#111c2b;padding:10px;border-radius:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Vanilla JS consumer</h1>
+<p>Uses only the built artifact <code>dist/lib/pulsechart.min.js</code>. No framework, credentials or relay.</p>
+<div id="chart"></div>
+<button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button>
+<button id="narrow">Resize</button><button id="destroy">Destroy</button>
+<pre id="out">running…</pre>
+<script type="module">
+// Served from the repository root (npm run examples); the path points at the built public artifact only.
+import { createChart } from "/dist/lib/pulsechart.min.js";
+
+const MINUTE = 60_000;
+const start = Math.floor(Date.now() / MINUTE) * MINUTE - 299 * MINUTE;
+
+// 1. Your own data, in the canonical Candle shape: UTC ms bucket start, OHLC, volume (or null), revision, closed flag.
+let seed = 7, price = 100;
+const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+const history = [];
+for (let i = 0; i < 300; i++) {
+  if (i === 200) continue; // a real gap: the library reports it, it never invents a price for it
+  const o = price, c = o + (rand() - 0.5) * 2;
+  history.push({ t: start + i * MINUTE, o, h: Math.max(o, c) + rand(), l: Math.min(o, c) - rand(), c, v: 100 + rand() * 50, rev: 1, closed: i < 299 });
+  price = c;
+}
+
+// 2. Create the chart and assign history.
+const container = document.querySelector("#chart");
+const chart = createChart(container, { symbol: "DEMO", timeframe: "1m", expectedSession: () => true });
+chart.setHistory(history);
+
+// 3. Subscribe to events. Each subscription returns an unsubscribe function.
+const seen = { viewport: 0, range: 0, integrity: 0 };
+const offViewport = chart.on("viewport", () => seen.viewport++);
+const offRange = chart.onRangeChange(() => seen.range++);
+const offIntegrity = chart.onIntegrityChange(() => seen.integrity++);
+
+// 4. Live updates: revise the open candle (rev must increase).
+const last = history.at(-1);
+let rev = 1;
+const live = setInterval(() => { rev++; const c = last.c + (rand() - 0.5); chart.pushUpdate({ ...last, h: Math.max(last.h, c), l: Math.min(last.l, c), c, rev }); }, 500);
+
+// 5. Timeframes and resize.
+for (const b of document.querySelectorAll("[data-tf]")) b.onclick = () => chart.setTimeframe(b.dataset.tf);
+document.querySelector("#narrow").onclick = () => { container.style.width = "60%"; chart.resize(); };
+
+// 6. Range analytics and data health (results are copies; changing them does not affect the chart).
+chart.setRangeSelection({ from: start + 150 * MINUTE, to: start + 250 * MINUTE });
+chart.setIntegrityVisible(true);
+const report = () => {
+  const a = chart.getRangeAnalytics();
+  const h = chart.getDataHealth();
+  return {
+    timeframe: chart.getViewport().timeframe,
+    range: { available: a.availableCandles, expected: a.expectedCandles, coverage: a.coveragePercent, complete: a.complete, return: a.percentageReturn, missing: a.missingIntervals.length, warnings: a.warnings.length },
+    health: { coverage: h.coveragePercent, gaps: h.gaps.length },
+    snapshotSchema: chart.exportSnapshot({ source: "vanilla example", simulated: true }).schemaVersion,
+    events: { ...seen }
+  };
+};
+
+// 7. Destroy: idempotent, then release your own resources (the interval belongs to this page, not to the chart).
+document.querySelector("#destroy").onclick = () => { clearInterval(live); offViewport(); offRange(); offIntegrity(); chart.destroy(); chart.destroy(); out("destroyed"); };
+
+const out = (state) => { const r = state === "destroyed" ? { state } : { state, ...report() }; document.querySelector("#out").textContent = JSON.stringify(r, null, 2); document.body.dataset.state = state; };
+setTimeout(() => { chart.setTimeframe("5m"); out("ok"); }, 1200);
+</script>
+</body>
+</html>

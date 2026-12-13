@@ -46,5 +46,7 @@ export class TwelveDataFeed implements FeedAdapter {
     this.pending.set(id,task);void task.finally(()=>{if(this.pending.get(id)===task)this.pending.delete(id);}).catch(()=>{});return task;
   }
   subscribe(symbol:string,onTick:(tick:Tick)=>void,onStatus:(status:FeedStatus)=>void):()=>void{if(this.destroyed)throw new Error("adapter destroyed");return this.socket.subscribe(symbol,onTick,onStatus);}
+  /** Resource counts for local verification; contains no market data or credential. */
+  diagnostics():{socketState:string;symbols:number;connections:number}{return{socketState:this.socket.state,symbols:this.socket.symbols,connections:this.socket.connectionCount};}
   destroy():void{if(this.destroyed)return;this.destroyed=true;this.abort.abort();if(this.ownsSocket)this.socket.destroy();this.cache.clear();}
 }

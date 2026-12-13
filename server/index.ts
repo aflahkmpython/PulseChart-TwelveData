@@ -11,7 +11,7 @@ const enabled=process.env.PULSECHART_LOCAL_LIVE==="1"&&!!env.TWELVE_DATA_API_KEY
 const configured=Number(env.TWELVE_DATA_REST_CREDITS_PER_MINUTE)||610;
 const credits=Math.min(480,configured,610);
 const feed=enabled?new TwelveDataFeed(env.TWELVE_DATA_API_KEY!,new RequestScheduler(credits)):undefined;
-const streams=new Set<ServerResponse>();
+const streams=new Set<ServerResponse>();let pendingHistory=0;
 const port=Number(process.env.PULSECHART_PORT)||4174;
 const json=(res:ServerResponse,status:number,body:unknown)=>{res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});res.end(JSON.stringify(body));};
 const event=(res:ServerResponse,type:"tick"|"status",body:unknown)=>{if(!res.destroyed)res.write(`event: ${type}\ndata: ${JSON.stringify(body)}\n\n`);};
@@ -19,12 +19,13 @@ const server=createServer(async(req,res)=>{
   if(req.method!=="GET"){json(res,405,{error:"method not allowed"});return;}
   const url=new URL(req.url??"/","http://127.0.0.1");
   if(url.pathname==="/api/config"){json(res,200,{liveAvailable:enabled,symbol:enabled?symbol:null,mode:enabled?"local-live":"simulation"});return;}
+  if(url.pathname==="/api/diagnostics"){json(res,200,{streams:streams.size,pendingHistory,...(feed?feed.diagnostics():{socketState:"disabled",symbols:0,connections:0})});return;}
   if(url.pathname==="/api/history"){
     if(!feed||url.searchParams.get("symbol")!==symbol||url.searchParams.get("timeframe")!=="1m"){json(res,403,{error:"local live unavailable"});return;}
     const from=Number(url.searchParams.get("from")),to=Number(url.searchParams.get("to"));
     if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>86_400_000||to>Date.now()+60_000){json(res,400,{error:"invalid range"});return;}
     const abort=new AbortController();req.on("aborted",()=>abort.abort());res.on("close",()=>{if(!res.writableEnded)abort.abort();});
-    try{json(res,200,await feed.loadHistory(symbol!,"1m",from,to,abort.signal));}catch{if(!res.destroyed)json(res,503,{error:"history unavailable"});}return;
+    pendingHistory++;try{json(res,200,await feed.loadHistory(symbol!,"1m",from,to,abort.signal));}catch{if(!res.destroyed)json(res,503,{error:"history unavailable"});}finally{pendingHistory--;}return;
   }
   if(url.pathname==="/api/events"){
     if(!feed||url.searchParams.get("symbol")!==symbol){json(res,403,{error:"local live unavailable"});return;}

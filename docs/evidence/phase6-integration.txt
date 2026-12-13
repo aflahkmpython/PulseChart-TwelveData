@@ -1,0 +1,37 @@
+Phase 6 independent integration and lifecycle evidence — 2026-12-13 (Dubai). Chromium 143.0.7499.4 via playwright-core 1.57.0, macOS 27.0, Apple M2.
+
+Packed consumer (scratch directory, outside the repo):
+  npm pack -> pulsechart-0.0.0.tgz (26 files, 37.3 kB packed): dist/lib/pulsechart.js, dist/lib/pulsechart.min.js, dist/lib/types/**, package.json
+  npm i ./pulsechart-0.0.0.tgz typescript@5.9 ; tsc (strict, exactOptionalPropertyTypes, noUncheckedIndexedAccess, skipLibCheck false) on examples/typescript/main.ts importing "pulsechart": PASS
+  node -e 'import("pulsechart")' : PASS, 23 runtime exports; analyzeRange ran in plain Node (no DOM)
+  npm ls --omit=dev in consumer: only pulsechart (+ typescript dev tool); pulsechart itself has no dependencies
+
+Browser runs (repo served by scripts/static-server.mjs; the only library request was /dist/lib/pulsechart.min.js):
+  examples/vanilla-js: state ok; timeframe 5m; range 99/100 candles, coverage 99, complete false, 1 missing interval; health coverage 99.67%, 1 gap; snapshot schema 1;
+                       events viewport 3, range 1, integrity 2; buttons 1h + Resize + Destroy -> {"state":"destroyed"}, 0 canvases left; 0 errors
+  examples/typescript: state ok; timeframe 15m; range 119/120, coverage 99.17, missing ["missing"], volume null, complete false; health 99.67%, 1 missing gap;
+                       snapshot 20 keys; events viewport 7, range 1, integrity 2; destroyed (twice) -> 0 canvases; 0 errors
+  examples/embedded (sandboxed iframe: allow-scripts allow-same-origin), desktop and isMobile+hasTouch contexts:
+                       vanilla consumer ran inside the iframe with identical results; destroy inside the iframe -> 0 canvases; 0 errors
+
+Unit lifecycle (tests/lifecycle.test.ts):
+  200 create/setHistory/subscribe/select/destroy cycles: live listeners 8 while alive (7 pointer/wheel + 1 keydown), 1 frame, 1 ResizeObserver; after each destroy 0/0/0 (half the cycles destroyed with a frame pending)
+  destroy during an active range drag: later pointer events and API calls are no-ops, no range events, 0 resources
+  destroy during pending initial history: AbortSignal aborted, adapter unsubscribed, late history and ticks never reach the chart
+  destroy during reconnect backfill: backfill request aborted, late result never reconciled
+
+Local Live lifecycle (bench/live-verify.mjs; relay on 127.0.0.1:4175 started by the script; counts from /api/diagnostics; full log docs/evidence/phase6-live-verify.log):
+  Local Live active: streams 1, socket open, symbols 1, connections 1
+  3x Simulation<->Local Live: each Simulation -> streams 0 / symbols 0 / socket idle; each Live -> streams 1 / symbols 1 (no accumulation)
+  reload while live -> 0 / 0 / idle; real navigation to about:blank while live (pagehide) -> 0 / 0 / idle, connections 0
+  navigate to same-origin page and Back -> streams 0, fresh Simulation page with 2 canvases; browser close -> 0 / 0 / idle
+  page exceptions: 0. Console: 23x net::ERR_CONNECTION_REFUSED, all from EventSource retries while the relay was deliberately stopped
+
+Static deployment rehearsal (dist/demo only, no relay, hostname pulsechart-demo.test, vercel.json CSP applied to every response):
+  SIMULATED DATA badge, Local Live disabled, no /api requests, only same-origin requests, Backfill gap -> backfilling 1 -> filled 1, JSON download schema 1 simulated true, 0 errors / CSP violations
+
+Simulation demo (bench/demo-verify.mjs, built demo):
+  range selection; chaos -> duplicate/superseded 2, reconnects 1; correction changed analytics, corrections 1; Copy JSON schema 1 (20 keys);
+  keyboard: Tab order reaches Go Live after Reset, focus outline solid, Space toggles Integrity Lens, Escape clears the selection;
+  touch (390x844, DPR 3): range drag selects without panning; two-finger pinch changed the view 10:16–12:16 -> 11:09–11:44.
+  One console error: 404 for /api/config (the demo probes for a relay only on localhost; this static server has none).

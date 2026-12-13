@@ -35,3 +35,19 @@ The localhost relay binds `127.0.0.1` and is for development verification only. 
 ## Phase 5 market-session assumption (2026-12-13)
 
 BTC/USD is treated as a **continuous 24/7 market**: every 1m interval is expected, so a missing interval is reported as `missing`. Other symbols default to an unknown schedule (`null`), which makes expected counts and coverage `null` rather than inventing closures. Callers can pass `expectedSession` to supply exchange hours, in which case closures (`false`) are never counted as missing.
+
+## Phase 6 Local Live verification (2026-12-13)
+
+`bench/live-verify.mjs` started the relay on 127.0.0.1:4175 with `.env.local`, which the relay process alone reads, and drove Chromium. Observed (log: `docs/evidence/phase6-live-verify.log`):
+- **History and stream:** BTC/USD history rendered: 359 finalized of 359 expected at the start of the final run; an earlier run had one provider gap, 358 of 359. Live ticks moved the last candle, and a 1m boundary was crossed during a 70 s sample.
+- **Volume:** history had no volume, so range volume was `null` with a warning.
+- **Range on real history:** 49 of 49 candles, provisional live candle excluded. The analytics panel changed twice in 70 s as live data arrived. The UTC selection survived a 5m/15m/1h/1m cycle.
+- **Outage:** relay stopped for 70 s. The lens showed *disconnected* and no new missing intervals.
+- **Restart:** reconnects 1; backfilling 0 → 1 → 0; "history recovered"; 1 historical correction recorded. One interval the REST history did not supply stayed *missing*: coverage 361 of 362, 99.72%.
+- **Duplicates:** 23–33 duplicate or superseded events per 70 s. Twelve Data price events carried minute-resolution timestamps, so identical prices within a minute are indistinguishable from duplicates without event IDs.
+
+## Phase 6 permission and deployment status (2026-12-13)
+
+- No written hackathon-specific permission to publicly display or redistribute Twelve Data prices exists in this repository or the project notes. The provider terms (row "Usage" above) restrict external display unless expressly permitted.
+- Decision: any public deployment serves **Simulation only** (`vercel.json`, `npm run build:demo`). Local Live remains available to judges who run the localhost relay with their own authorized credentials (README "Local Live").
+- The repository is private. Committed evidence that shows Twelve Data-derived prices is listed in `docs/limitations.md` for removal or redaction before any public release.

@@ -1,0 +1,20 @@
+// Usage: node bench/memory-run.mjs http://127.0.0.1:4180/bench/memory.html out.json  (needs playwright-core)
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const [url, out] = process.argv.slice(2);
+const b = await chromium.launch({ args: ["--js-flags=--expose-gc"] }); const p = await b.newPage({ viewport: { width: 1300, height: 800 } });
+const errors = []; p.on("pageerror", e => errors.push(String(e)));
+const cdp = await p.context().newCDPSession(p); await cdp.send("HeapProfiler.enable");
+const heap = async () => { for (let i = 0; i < 3; i++) await cdp.send("HeapProfiler.collectGarbage"); const { usedSize } = await cdp.send("Runtime.getHeapUsage"); return +(usedSize / 1048576).toFixed(2); };
+const counters = async () => (await cdp.send("Memory.getDOMCounters"));
+await p.goto(url); await p.waitForSelector("body[data-ready='1']");
+const log = [], step = async (name, fn) => { const result = fn ? await p.evaluate(fn) : null; log.push({ phase: name, result, heapMB: await heap(), dom: await counters() }); console.error(name, JSON.stringify(log.at(-1))); };
+await step("baseline");
+await step("after load 50k history", () => window.phases.load50k());
+await step("after 36k ticks (10 simulated hours)", () => window.phases.stream(36_000));
+await step("after 72k ticks (20 simulated hours)", () => window.phases.stream(36_000));
+await step("after 108k ticks (30 simulated hours)", () => window.phases.stream(36_000));
+await step("after teardown", () => window.phases.teardown());
+await step("after 50 create/destroy cycles", () => window.phases.cycles(50));
+await step("after 100 create/destroy cycles", () => window.phases.cycles(50));
+await b.close(); fs.writeFileSync(out, JSON.stringify({ browser: b.version(), errors, log }, null, 1));

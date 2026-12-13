@@ -83,13 +83,16 @@ export class PulseChart {
       if(prior?.closed&&result==="updated"&&(prior.o!==candle.o||prior.h!==candle.h||prior.l!==candle.l||prior.c!==candle.c||prior.v!==candle.v))this.integrity.recordCorrection(candle.t,Date.now(),prior,candle);
       if(result!=="duplicate"&&result!=="stale")changed=true;
     }
-    this.integrity.finishBackfill(true);if(!changed){this.emitIntegrity();return;}
+    if(!changed){this.integrity.finishBackfill(true);this.emitIntegrity();return;}
     if(s.timeframe!=="1m")this.rebuild(s.timeframe);
     this.refreshBounds();
     const latest=this.latest();if(s.followLatest&&latest!==undefined){this.state.onLive(bucketStart(latest,s.timeframe));this.emitViewport();}
-    this.refreshIntegrity();this.invalidate();
+    // Refresh first so supplied intervals become "filled", then end the backfill (unsupplied ones return to missing or unknown).
+    this.refreshIntegrity();this.integrity.finishBackfill(true);this.emitIntegrity();this.invalidate();
   }
-  pushUpdate(candle:Candle):void{if(this.destroyed)return;const s=this.state.snapshot;const result=this.store.upsert(s.symbol,"1m",candle);if(result==="duplicate"||result==="stale")return;const latest=this.latest();if(s.timeframe!=="1m"&&latest!==undefined){const start=bucketStart(candle.t,s.timeframe),parts=this.store.visible(s.symbol,"1m",start,start+timeframeMs[s.timeframe]);const derived=aggregateCandles(parts,"1m",s.timeframe)[0];if(derived)this.store.upsert(s.symbol,s.timeframe,derived,true);}this.refreshBounds();if(latest!==undefined&&candle.t===latest){this.state.onLive(bucketStart(latest,s.timeframe));if(s.followLatest)this.emitViewport();}this.refreshIntegrity();this.invalidate();}
+  pushUpdate(candle:Candle):void{if(this.destroyed)return;const s=this.state.snapshot;const prior=this.store.at(s.symbol,"1m",candle.t),previousLatest=this.latest();const result=this.store.upsert(s.symbol,"1m",candle);if(result==="duplicate"||result==="stale")return;const latest=this.latest();if(s.timeframe!=="1m"&&latest!==undefined){const start=bucketStart(candle.t,s.timeframe),parts=this.store.visible(s.symbol,"1m",start,start+timeframeMs[s.timeframe]);const derived=aggregateCandles(parts,"1m",s.timeframe)[0];if(derived)this.store.upsert(s.symbol,s.timeframe,derived,true);}this.refreshBounds();if(latest!==undefined&&candle.t===latest){this.state.onLive(bucketStart(latest,s.timeframe));if(s.followLatest)this.emitViewport();}// A revision of the still-open latest candle cannot change gaps or coverage: skip the O(n) integrity scan (benchmark: 17 ms at 50k).
+    const structural=!prior||prior.closed!==candle.closed||previousLatest===undefined||candle.t>previousLatest||!!candle.closed;
+    if(structural)this.refreshIntegrity();else this.emitIntegrity();this.invalidate();}
   setTimeframe(timeframe:Timeframe):void{if(this.destroyed||this.state.snapshot.timeframe===timeframe)return;this.rebuild(timeframe);const following=this.state.snapshot.followLatest;this.state.switchTimeframe(timeframe);this.refreshBounds();if(following){const latest=this.latest();if(latest!==undefined)this.state.scrollToLive(bucketStart(latest,timeframe));}this.invalidate();this.emitViewport();this.clearCrosshair();}
   setViewport(range:TimeRange):void{if(this.destroyed)return;this.state.setRange(range);this.clearCrosshair();this.invalidate();this.emitViewport();}
   getViewport():ChartSnapshot{return this.state.snapshot;}
@@ -103,7 +106,9 @@ export class PulseChart {
   getDataHealth():DataHealth{return{...this.healthCache,gaps:this.healthCache.gaps.map(g=>({...g})),events:this.healthCache.events.map(cloneEvent)};}
   setIntegrityVisible(visible:boolean):void{if(this.destroyed||this.integrityVisible===visible)return;this.integrityVisible=visible;this.invalidate(false,true);}
   isIntegrityVisible():boolean{return this.integrityVisible;}
-  recordFeedStatus(status:ConnectionHealth,at=Date.now()):void{if(this.destroyed)return;const prior=this.healthCache.connection;this.integrity.setConnection(status,at);if(status==="connected"&&(prior==="disconnected"||prior==="reconnecting"||prior==="stale"))this.integrity.beginBackfill(this.healthCache.lastEventMs===null?-Infinity:this.healthCache.lastEventMs-60_000);if(status==="degraded")this.integrity.finishBackfill(false);this.emitIntegrity();}
+  recordFeedStatus(status:ConnectionHealth,at=Date.now()):void{if(this.destroyed)return;if(this.integrity.setConnection(status,at))this.integrity.beginBackfill(this.healthCache.lastEventMs===null?-Infinity:this.healthCache.lastEventMs-60_000,bucketStart(at,"1m"));if(status==="degraded")this.integrity.finishBackfill(false);this.emitIntegrity();}
+  /** Signals that the caller is fetching authoritative history for `range`; overlapping missing gaps show as backfilling until reconcileHistory or recordFeedStatus("degraded"). */
+  markBackfill(range:TimeRange):void{if(this.destroyed)return;if(!Number.isSafeInteger(range.from)||!Number.isSafeInteger(range.to)||range.to<=range.from)throw new RangeError("backfill range");this.integrity.beginBackfill(range.from,range.to);this.emitIntegrity();}
   recordFeedEvent(eventMs:number):void{if(this.destroyed)return;this.integrity.recordTick(eventMs);this.emitIntegrity();}
   recordDuplicate(at=Date.now()):void{if(this.destroyed)return;this.integrity.recordDuplicate(at);this.emitIntegrity();}
   setRangeSelectionMode(enabled:boolean):void{if(this.destroyed)return;this.selectionMode=enabled;if(!enabled)this.cancelSelect();this.base.style.cursor=enabled?"crosshair":"";}

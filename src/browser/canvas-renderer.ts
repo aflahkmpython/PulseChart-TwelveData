@@ -35,7 +35,8 @@ export class CanvasRenderer {
     const price=PriceScale.auto(candles);
     const scale=new PriceScale(price,plot.top,plot.height);
     ctx.strokeStyle=this.colors.grid;ctx.fillStyle=this.colors.text;ctx.font="11px system-ui, sans-serif";ctx.lineWidth=1;
-    for(const value of scale.ticks(5)){const y=Math.round(scale.y(value))+.5;ctx.beginPath();ctx.moveTo(plot.left,y);ctx.lineTo(plot.left+plot.width,y);ctx.stroke();ctx.fillText(fmtPrice(value),plot.left+plot.width+8,y+4);}
+    const lastY=candles.length?scale.y(candles[candles.length-1]!.c)-8:Number.NaN; // last-price label baseline offset
+    for(const value of scale.ticks(5)){const y=Math.round(scale.y(value))+.5;ctx.beginPath();ctx.moveTo(plot.left,y);ctx.lineTo(plot.left+plot.width,y);ctx.stroke();if(!(Math.abs(y-lastY)<14))ctx.fillText(fmtPrice(value),plot.left+plot.width+8,y+4);}
     for(const stamp of time.ticks(Math.max(2,Math.floor(plot.width/100)))){const x=Math.round(time.x(stamp))+.5;ctx.beginPath();ctx.moveTo(x,plot.top);ctx.lineTo(x,height-timeHeight);ctx.stroke();ctx.fillText(fmtTime(stamp),x-16,height-8);}
     if(!candles.length){ctx.fillStyle=this.colors.text;ctx.fillText("No data",plot.left+plot.width/2-20,plot.top+plot.height/2);return{visibleCandles:0,displayCandles:0,unknownVolume:0};}
     const groups=displayCandles(candles,timeframeMs[timeframe],time.spacing(timeframe));

@@ -37,4 +37,4 @@ Interpretation:
 - Escape cleared the committed range. Touch-emulated (CDP touch events, isMobile context) range drag produced a range and did not pan the viewport.
 - Cleanup: the base canvas had 7 pointer/wheel listeners before destroy and 0 after a pagehide-triggered destroy; the chart host was removed. Zero page errors.
 NOT verified in browser: the backfilling stripe colour (MockFeed backfills resolve instantly; covered by unit tests only); a physical touch device; Local Live mode in Phase 5; heap behaviour.
-Screenshots: phase5-overlay-range.png, phase5-after-recovery.png, phase5-touch.png. phase5-innovations.png came from an earlier unverified draft and is not cited.
+Screenshots: phase5-overlay-range.png, phase5-after-recovery.png, phase5-touch.png.

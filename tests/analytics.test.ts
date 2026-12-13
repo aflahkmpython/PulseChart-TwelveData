@@ -102,5 +102,18 @@ describe("range analytics formulas (Phase 5 additions)",()=>{
  it("marks only gaps inside the requested backfill window as backfilling",()=>{
   const d=new DataIntegrity(always,8);d.updateCandles([c(0,10,10),c(120_000,10,10),c(180_000,10,10),c(300_000,10,10)],{from:0,to:360_000},999_000);
   d.beginBackfill(180_000);expect(d.get().gaps.map(g=>g.state)).toEqual(["missing","backfilling"]);
+  d.finishBackfill(true);d.beginBackfill(0,120_000);expect(d.get().gaps.map(g=>g.state)).toEqual(["backfilling","missing"]);
+ });
+ it("counts a reconnect when connected follows an outage through intermediate connecting states",()=>{
+  const d=new DataIntegrity(always,8);expect(d.setConnection("connected",1)).toBe(false);d.setConnection("disconnected",2);d.setConnection("connecting",3);
+  expect(d.setConnection("connected",4)).toBe(true);expect(d.setConnection("connected",5)).toBe(false);expect(d.get().reconnects).toBe(1);
+ });
+ it("shows an outage window after the last candle as backfilling, then filled when supplied or dropped (unknown) when not",()=>{
+  const d=new DataIntegrity(always,16);d.updateCandles([c(0,10,10),c(60_000,10,10)],{from:0,to:120_000},999_000);
+  d.beginBackfill(60_000,300_000);expect(d.get().gaps).toEqual([{from:120_000,to:300_000,state:"backfilling"}]);
+  d.updateCandles([c(0,10,10),c(60_000,10,10),c(120_000,10,10),c(180_000,10,10),c(240_000,10,10)],{from:0,to:300_000},999_000);d.finishBackfill(true);
+  expect(d.get().gaps.map(g=>g.state)).toEqual(["filled","filled","filled"]);
+  const e=new DataIntegrity(always,16);e.updateCandles([c(0,10,10)],{from:0,to:60_000},999_000);e.beginBackfill(0,240_000);e.finishBackfill(true);
+  expect(e.get().gaps).toEqual([]);
  });
 });

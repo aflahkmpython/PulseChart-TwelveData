@@ -1,0 +1,604 @@
+{
+ "browserVersion": "143.0.7499.4",
+ "headless": true,
+ "runs": [
+  {
+   "library": "uplot",
+   "env": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/143.0.7499.4 Safari/537.36",
+    "dpr": 1,
+    "viewport": {
+     "w": 1300,
+     "h": 800
+    },
+    "cores": 8,
+    "deviceMemoryGB": 8,
+    "crossOriginIsolated": false
+   },
+   "sizes": {
+    "1000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.2,
+      "min": 0.1,
+      "max": 0.4
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 16.8,
+      "min": 15.8,
+      "max": 17.5
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.2,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.3,
+       "p95": 0.5,
+       "min": 0.1,
+       "max": 0.8
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.4,
+       "p95": 0.6,
+       "min": 0.1,
+       "max": 0.7
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.5,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0.5,
+       "p95": 0.7,
+       "min": 0.2,
+       "max": 1.5
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    },
+    "10000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.3,
+      "min": 0.1,
+      "max": 0.3
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 16.7,
+      "min": 16.5,
+      "max": 16.7
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.4,
+      "min": 0,
+      "max": 0.4
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 15.8,
+       "max": 17.5
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.2,
+       "p95": 0.5,
+       "min": 0.1,
+       "max": 0.7
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.2,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.4,
+       "p95": 0.7,
+       "min": 0.1,
+       "max": 1.1
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.7,
+       "min": 15.6,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0.9,
+       "p95": 1.8,
+       "min": 0.6,
+       "max": 3.4
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    },
+    "50000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.3,
+      "min": 0.1,
+      "max": 0.3
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 16.8,
+      "min": 16,
+      "max": 17.3
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.3,
+      "min": 0,
+      "max": 0.6
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.9,
+       "min": 15.8,
+       "max": 17.5
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.3,
+       "p95": 0.5,
+       "min": 0,
+       "max": 0.5
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.1,
+       "min": 15.7,
+       "max": 51
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.4,
+       "p95": 0.8,
+       "min": 0.1,
+       "max": 23
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 1
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 16.7,
+       "min": 16.6,
+       "max": 17.1
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 1.6,
+       "p95": 3,
+       "min": 0.7,
+       "max": 5.2
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    }
+   },
+   "errors": []
+  },
+  {
+   "library": "uplot",
+   "env": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/143.0.7499.4 Safari/537.36",
+    "dpr": 2,
+    "viewport": {
+     "w": 1300,
+     "h": 800
+    },
+    "cores": 8,
+    "deviceMemoryGB": 8,
+    "crossOriginIsolated": false
+   },
+   "sizes": {
+    "1000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.3,
+      "min": 0.1,
+      "max": 0.3
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 16.9,
+      "min": 15.9,
+      "max": 17.4
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0.1
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.1,
+       "p95": 0.2,
+       "min": 0,
+       "max": 0.3
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 16.1,
+       "max": 17.2
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.2,
+       "p95": 0.3,
+       "min": 0,
+       "max": 0.6
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.1,
+       "min": 15.7,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0.2,
+       "p95": 0.3,
+       "min": 0.1,
+       "max": 0.6
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    },
+    "10000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.3,
+      "min": 0.1,
+      "max": 0.5
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 17.5,
+      "min": 13.1,
+      "max": 20.8
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0.1,
+      "min": 0,
+      "max": 0.1
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.9,
+       "min": 16,
+       "max": 17.3
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.1,
+       "p95": 0.2,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 16.5,
+       "max": 16.8
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.2,
+       "p95": 0.2,
+       "min": 0,
+       "max": 0.8
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 16.8,
+       "min": 16.1,
+       "max": 17.1
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 0.6,
+       "p95": 1.1,
+       "min": 0.4,
+       "max": 2.8
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    },
+    "50000": {
+     "initCpu_lineOfCloses": {
+      "n": 20,
+      "median": 0.2,
+      "p95": 0.3,
+      "min": 0.1,
+      "max": 0.3
+     },
+     "initToFirstFrame": {
+      "n": 20,
+      "median": 16.6,
+      "p95": 16.8,
+      "min": 16.1,
+      "max": 16.8
+     },
+     "liveUpdate_openCandleRevision_setData": {
+      "n": 200,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "liveUpdate_newBucket_setData": {
+      "n": 20,
+      "median": 0.1,
+      "p95": 0.2,
+      "min": 0,
+      "max": 0.2
+     },
+     "correction_setData": {
+      "n": 20,
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0
+     },
+     "panFrames_120candles": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 16.9,
+       "min": 15.8,
+       "max": 17.6
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.1,
+       "p95": 0.2,
+       "min": 0,
+       "max": 0.2
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "zoomFrames": {
+      "frameInterval": {
+       "n": 119,
+       "median": 16.7,
+       "p95": 17.2,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 120,
+       "median": 0.1,
+       "p95": 0.2,
+       "min": 0,
+       "max": 0.5
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     },
+     "panFrames_fullDataset": {
+      "frameInterval": {
+       "n": 59,
+       "median": 16.7,
+       "p95": 17.2,
+       "min": 15.7,
+       "max": 17.7
+      },
+      "stepCpu": {
+       "n": 60,
+       "median": 1.1,
+       "p95": 1.4,
+       "min": 1,
+       "max": 6
+      },
+      "renderCpu": null,
+      "renders": 0,
+      "over16_7ms": 0
+     }
+    }
+   },
+   "errors": []
+  }
+ ]
+}

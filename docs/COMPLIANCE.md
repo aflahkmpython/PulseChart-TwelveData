@@ -1,34 +1,34 @@
 # Requirement-to-test traceability
 
-Status: Phase 5 innovations implemented and verified in Node and emulated Chromium; comparative benchmarks remain NOT RUN. PASS requires evidence; FAIL/BLOCKED remains visible. No organizer acceptance implied.
+Status (Phase 6 final, 2026-12-13): final audit below. PASS requires recorded evidence; PARTIAL, BLOCKED and NOT RUN remain visible. No organizer acceptance implied.
 
 | ID | Challenge requirement | Phase | Planned verification | Status |
 |---|---|---|---|---|
-| R01 | Own chart engine; no third-party charting | 0,2,6 | Dependency/import and shipped bundle audit; inspect native rendering | RENDERER PASS — native Canvas/source and bundle audit; full product pending |
-| R02 | Lean modular project; no heavy framework or bloated build | 0,6 | Dependency audit, build size, module review | PARTIAL — zero runtime dependencies; Phase 5 library 49.41 kB Vite ES output, 39,169 B esbuild-minified, 12,250 B gzip (under 50 KB); final audit pending |
-| R03 | Historical data then live WebSocket (~1 Hz per symbol) | 4,6 | Initial history/live race, multi-symbol feed test, actual provider smoke test | PHASE 4 BROWSER PASS — local history, 116 ticks/137 s, 5m candle boundary; public deployment permission unverified |
-| R04 | No flicker/layout jumps | 2,4,6 | Browser frame capture and stable plot/viewport checks during live updates | BROWSER PARTIAL — live Canvas changes and no observed layout jump; frame-by-frame flicker measurement pending |
-| R05 | No memory leaks; cleanup all listeners/loops/timers | 0,6 | Repeated init/destroy, resource counts, heap trend, idle and post-destroy frame checks | PHASE 4 PARTIAL — lifecycle tests and four browser SSE releases; pagehide close/heap trend unverified |
-| R06 | Clean time/price scaling | 1,2,6 | Round trips, empty/flat/single series, tick and clipping tests | CORE PASS — `tests/core.test.ts`; browser pending |
-| R07 | Pan and zoom | 3,6 | Anchored zoom, bounds, historical viewport and gesture tests | PHASE 3 PASS — pan/zoom Node and Chrome smoke; broader devices pending |
-| R08 | Crosshair and hover inspection | 3,6 | Hit testing, OHLC/time readout and overlay tests | PHASE 3 PASS — exact-gap hover, overlay-only redraw and Chrome inspection |
-| R09 | Timeframe switching | 1,3,6 | UTC OHLCV buckets, partial/missing intervals and preserved anchor | PHASE 3 PASS — four timeframe core aggregation and demo switching |
-| R10 | Reconnect and missing intervals | 4,6 | Fault injection, bounded retry, backfill, known closures vs unknown gaps | PHASE 4 BROWSER PASS — relay interruption, reconnect and backfill observed; extended outage and provider session schedule pending |
-| R11 | Duplicate/out-of-order updates | 1,4,6 | Repeated snapshots, stale revisions, late insertion, volume reconciliation | PHASE 4 PASS — equal-timestamp provider case, MockFeed and core duplicate/out-of-order tests |
-| R12 | Separate state/data/math/rendering; no DOM coupling | 0,1,2,6 | Node-only core tests, import boundary audit, portable render fixtures | CORE PASS — Node tests/import audit; renderer pending |
-| R13 | Clear init/series/history/update/resize/destroy API | 0–6 | Black-box integration using built package, no private imports | PHASE 3 PARTIAL — navigation/events added; independent consumers pending |
-| R14 | Web contexts: TS, vanilla JS, embedded views | 6 | Independent TS and plain JS examples, iframe/WebView-compatible smoke check; record actual environments | NOT RUN |
-| R15 | Touch and mobile support | 3,6 | Pan, pinch, resize, pointer cancellation; device or emulation evidence | EMULATED PASS — single-touch pan and pinch in Chrome; physical device NOT RUN |
-| R16 | Consistent scales/candles across pan/zoom/resize/timeframe | 1,3,6 | Cross-operation coordinate and viewport fixtures | PHASE 3 PASS — viewport/anchor/resize fixtures and browser smoke |
-| R17 | Explicit portable data and update rules for Flutter | 1,6 | Schema/math documentation, deterministic cross-language fixtures and Dart port notes | CORE PARTIAL — types/math documented; Dart fixtures pending |
-| R18 | Research seven named tools before build | 0 | Dated source references and competitor comparison | PASS — `docs/research.md` |
-| R19 | Benchmark and choose focused features based on friction | 0,6 | Isolated comparable experiments, methodology, actual metrics and decisions | BLOCKED — comparable trials await engine/harness; `docs/benchmark-methodology.md` |
-| R20 | At least two useful missing/awkward capabilities | 0,5,6 | Evidence of friction, feature acceptance tests and task-based demo | PHASE 5 PASS (functional) — Data Integrity Lens and Smart Range Intelligence implemented, unit and browser tested; rationale in `docs/research.md`; user validation NOT RUN |
-| R21 | Friction-free UX and coherent analytical features | 5,6 | User task walkthrough, range/gap correctness, mobile usability check | PARTIAL — range/gap correctness tests and emulated browser walkthrough (`docs/evidence/phase5-browser.txt`); user task walkthrough and physical mobile NOT RUN |
-| R22 | Explain decisions, rejected ideas and trade-offs | 0–6 | Decision log with actual experiments and reasons, demo review | IN PROGRESS — Phase 5 formulas, rejected options and fixes recorded in `docs/decisions.md`; final review pending |
-| R23 | Raw series not in globals or DOM | 1,6 | Source and browser inspection; private storage and public API exposure review | CORE PASS — private store/copy tests; browser inspection pending |
-| R24 | Render only current view needs | 2,6 | Instrument visible draw counts with 10k/50k data and dense grouping | PARTIAL — visible query/grouping tests; 10k/50k counts pending |
-| R25 | Honest client-side protection limits | 0,6 | Security docs and no secret credentials audit | PHASE 4 PARTIAL — browser network/bundle/screenshot key audit passed; public-display permission unverified |
+| R01 | Own chart engine; no third-party charting | 0,2,6 | Dependency/import and shipped bundle audit; inspect native rendering | PASS — native Canvas renderer; empty runtime deps; packed tarball contains only PulseChart files |
+| R02 | Lean modular project; no heavy framework or bloated build | 0,6 | Dependency audit, build size, module review | PASS — zero runtime deps; 46,592 B minified (14,650 B gzip-9); dev-only Vite/Vitest |
+| R03 | Historical data then live WebSocket (~1 Hz per symbol) | 4,6 | Initial history/live race, multi-symbol feed test, actual provider smoke test | PASS (local) — Local Live history + live verified in Phases 4 and 6; public live display not authorized |
+| R04 | No flicker/layout jumps | 2,4,6 | Browser frame capture and stable plot/viewport checks during live updates | PARTIAL — stable layout, 0 slow frames, viewport stable in live runs; no pixel-level blank-frame analysis |
+| R05 | No memory leaks; cleanup all listeners/loops/timers | 0,6 | Repeated init/destroy, resource counts, heap trend, idle and post-destroy frame checks | PASS (scoped) — lifecycle tests, relay counts to 0 after destroy/reload/navigation, CDP heap plateau; not proof of no leaks |
+| R06 | Clean time/price scaling | 1,2,6 | Round trips, empty/flat/single series, tick and clipping tests | PASS — core tests + browser screenshots; empty/flat/single handled; axis label collision fixed |
+| R07 | Pan and zoom | 3,6 | Anchored zoom, bounds, historical viewport and gesture tests | PASS — Node tests, mouse/wheel/API browser runs, emulated pinch |
+| R08 | Crosshair and hover inspection | 3,6 | Hit testing, OHLC/time readout and overlay tests | PASS — Phase 3 + Local Live inspection readout |
+| R09 | Timeframe switching | 1,3,6 | UTC OHLCV buckets, partial/missing intervals and preserved anchor | PASS — core aggregation tests; selection/anchor preserved across 5m/15m/1h/1m in browser |
+| R10 | Reconnect and missing intervals | 4,6 | Fault injection, bounded retry, backfill, known closures vs unknown gaps | PASS — real relay outage → reconnect, backfill, provider gap shown as missing; mock chaos; closures vs unknown |
+| R11 | Duplicate/out-of-order updates | 1,4,6 | Repeated snapshots, stale revisions, late insertion, volume reconciliation | PASS — duplicate/late/out-of-order tests and browser counts; minute-resolution provider timestamp limit documented |
+| R12 | Separate state/data/math/rendering; no DOM coupling | 0,1,2,6 | Node-only core tests, import boundary audit, portable render fixtures | PASS — Node-only core tests; packed package imported in plain Node |
+| R13 | Clear init/series/history/update/resize/destroy API | 0–6 | Black-box integration using built package, no private imports | PASS — docs/api.md; packed TS consumer + examples use only public artifact |
+| R14 | Web contexts: TS, vanilla JS, embedded views | 6 | Independent TS and plain JS examples, iframe/WebView-compatible smoke check; record actual environments | PASS (Chromium) — TS, vanilla JS and sandboxed-iframe examples; other browsers/native WebViews NOT RUN |
+| R15 | Touch and mobile support | 3,6 | Pan, pinch, resize, pointer cancellation; device or emulation evidence | PARTIAL — emulated touch/pinch/range on 390×844 DPR 3; physical device NOT RUN |
+| R16 | Consistent scales/candles across pan/zoom/resize/timeframe | 1,3,6 | Cross-operation coordinate and viewport fixtures | PASS — fixtures + browser zoom/pan/resize/timeframe with fixed UTC selection |
+| R17 | Explicit portable data and update rules for Flutter | 1,6 | Schema/math documentation, deterministic cross-language fixtures and Dart port notes | PARTIAL — portable contracts and Dart mapping documented; no Dart port or cross-language fixtures run |
+| R18 | Research seven named tools before build | 0 | Dated source references and competitor comparison | PASS — docs/research.md (seven tools) |
+| R19 | Benchmark and choose focused features based on friction | 0,6 | Isolated comparable experiments, methodology, actual metrics and decisions | PARTIAL — timed comparisons for Lightweight Charts and uPlot; other five documentation-level; friction evidence not from users |
+| R20 | At least two useful missing/awkward capabilities | 0,5,6 | Evidence of friction, feature acceptance tests and task-based demo | PASS (functional) — both innovations implemented and verified in Simulation and Local Live; usefulness not user-validated |
+| R21 | Friction-free UX and coherent analytical features | 5,6 | User task walkthrough, range/gap correctness, mobile usability check | PARTIAL — task walkthrough by us, keyboard/touch-emulation checks; no real-user walkthrough |
+| R22 | Explain decisions, rejected ideas and trade-offs | 0–6 | Decision log with actual experiments and reasons, demo review | PASS — decisions, rejected options and defects found/fixed in docs/decisions.md and docs/research.md |
+| R23 | Raw series not in globals or DOM | 1,6 | Source and browser inspection; private storage and public API exposure review | PASS — private fields; browser scan: no series in globals or DOM attributes |
+| R24 | Render only current view needs | 2,6 | Instrument visible draw counts with 10k/50k data and dense grouping | PASS — visible-range query; 50k in view grouped to 1,112 display candles; render stats |
+| R25 | Honest client-side protection limits | 0,6 | Security docs and no secret credentials audit | PASS — credential scans clean; docs state client data is inspectable; public live display deferred (Simulation-only) |
 
 ## Additional project targets (not organizer thresholds)
 Zero runtime dependencies; 50,000-candle stress workload; near 60 FPS / 16.7 ms frame budget; under 50 KB minified library. Record device, browser, build configuration, dataset, method and measured values. Missing a target is a documented trade-off, not automatically an organizer-rule violation.
@@ -59,7 +59,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 ## Phase 1 gate evidence (2026-12-13)
 
 - Implemented `src/core/series-store.ts`, `scales.ts`, `state.ts`, `gaps.ts`, `geometry.ts`, `timeframe.ts`; extended `aggregate.ts`. Existing core/feed modules reused. No Canvas or DOM code added to core.
-- `npm run typecheck`: PASS. `npm test`: PASS, 21 tests in five files, Node environment. `npm run build`: PASS, library 13.97 KB minified and 4.20 KB gzip in this build. `npm ls --omit=dev --all`: PASS, no runtime dependencies. Package manifest has no prohibited charting/framework package. `rg` core import/API audit found no DOM, Canvas, WebSocket, Fetch, wall clock or timers in `src/core` (a Canvas mention occurs only in a comment).
+- `npm run typecheck`: PASS. `npm test`: PASS, 21 tests in five files, Node environment. `npm run build`: PASS, library 13.97 KB unminified Vite ES output (originally mislabelled "minified") and 4.20 KB gzip in this build. `npm ls --omit=dev --all`: PASS, no runtime dependencies. Package manifest has no prohibited charting/framework package. `rg` core import/API audit found no DOM, Canvas, WebSocket, Fetch, wall clock or timers in `src/core` (a Canvas mention occurs only in a comment).
 - Credentialed Twelve Data checks: `/api_usage` HTTP 200, Pro plan limit 610 per minute; historical two-row request HTTP 200; WebSocket opened, subscribed and received five price events in six seconds. Credential values and prices were not logged. `.env.local` is gitignored. Browser CORS and public-display rights NOT RUN/UNVERIFIED.
 - R06, R09, R11, R12, R16, R17, R23 have Phase 1 core evidence in `tests/core.test.ts` and `tests/aggregate.test.ts`; full challenge compliance remains NOT RUN until browser/API integration. R10 gap semantics have unit evidence; reconnect integration belongs to Phase 4. R19 comparative benchmark remains BLOCKED.
 - Phase 1 gate: PASS for portable core, tests, typecheck, build and dependency boundary; remaining provider/browser permissions and future renderer/API work are not claimed complete. Stop for phase review.
@@ -67,7 +67,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 ## Phase 2 gate evidence (2026-12-13)
 
 - Implemented native Canvas base/overlay renderer, dense OHLC-preserving display geometry, on-demand RAF scheduler, high-DPI/ResizeObserver host and minimal simulated BTC/USD demo. Relevant IDs: R01,R04–R06,R12,R13,R24.
-- `npm run typecheck`: PASS. `npm test`: PASS, 27 tests in seven files, including renderer grouping, doji/unknown-volume, DPI, scheduler idle/coalescing/cancellation and chart observer/destroy. `npm run build`: PASS; `dist/lib/pulsechart.js` 22.89 KB minified, 6.88 KB gzip. `npm ls --omit=dev --all`: PASS, zero runtime dependencies.
+- `npm run typecheck`: PASS. `npm test`: PASS, 27 tests in seven files, including renderer grouping, doji/unknown-volume, DPI, scheduler idle/coalescing/cancellation and chart observer/destroy. `npm run build`: PASS; `dist/lib/pulsechart.js` 22.89 KB unminified Vite ES output (originally mislabelled "minified"), 6.88 KB gzip. `npm ls --omit=dev --all`: PASS, zero runtime dependencies.
 - Browser smoke: Vite localhost required elevated socket permission; headless Google Chrome first showed blank Canvas due to unbound RAF (`Illegal invocation`). After fix, a second screenshot visibly shows candles, wicks, axes, latest-price line and volume: `docs/evidence/phase2-demo.png`. This is one desktop Chrome smoke test, not mobile or full browser regression.
 - `SeriesStore.visible` limits normal redraw to current range; `displayCandles` groups only contiguous intervals and preserves open, high, low, close and unknown volume. No 10k/50k draw-count benchmark, FPS, heap or latency result was measured; R24 remains partially verified.
 - Phase 2 gate: PASS for implemented renderer, demo, tests, build and dependency boundary. Full interactions, provider integration, resource-heap trends and analytical features remain future work. Stop for review.
@@ -81,7 +81,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 ## Phase 3 gate evidence (2026-12-13)
 
 - Files: `src/browser/chart.ts`, `interactions.ts`, `canvas-renderer.ts`; `src/core/state.ts`, `geometry.ts`, `series-store.ts`; demo HTML/CSS/TS; interaction/core/chart tests; architecture/decisions/evidence docs. Original challenge preserved.
-- `npm run typecheck`: PASS. `npm test`: PASS, 31 tests in 8 files. `npm run build`: PASS; library 32.62 KB minified, 9.15 KB gzip. `npm ls --omit=dev --all`: PASS, zero runtime dependencies. No banned charting/framework package added.
+- `npm run typecheck`: PASS. `npm test`: PASS, 31 tests in 8 files. `npm run build`: PASS; library 32.62 KB unminified Vite ES output (originally mislabelled "minified"), 9.15 KB gzip. `npm ls --omit=dev --all`: PASS, zero runtime dependencies. No banned charting/framework package added.
 - Chrome DevTools Protocol smoke: mouse hover, drag, wheel zoom, 5m switch, Go Live, touch-emulated pinch and single-finger pan changed the public viewport readout as expected; no browser exceptions. Hover-only redraw: base clear count 0, overlay 1. `docs/evidence/phase3-browser.txt` and `docs/evidence/phase3-interactions.png`. Touch result is emulation, not a physical device.
 - Portable core remains free of DOM, Canvas, window, WebSocket, Fetch and implicit wall clock. Interactions live in browser layer. Simulated BTC/USD data remain labelled; no Twelve Data key is in the demo.
 - Phase 3 gate: PASS for requested mechanics and tested environments. Live production transport, physical-device testing, full independent API consumers and both analytical features remain outstanding. Stop for review.
@@ -89,7 +89,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 ## Phase 4 gate evidence (2026-12-13)
 
 - Relevant IDs: R03, R04, R05, R10, R11, R13, R25. Implemented shared Twelve Data socket/subscription lifecycle, credit-aware historical scheduling, history/live buffering, portable tick aggregation, closed-bar backfill, feed-health events, deterministic MockFeed, localhost key-protecting relay, and explicit demo modes. Original challenge and technology restrictions were preserved.
-- `npm run typecheck`: PASS. `npm test`: PASS, 38 tests in 9 files; all 31 Phase 3 tests remain. Added multiplex/reference-count/credit cap, ack gating, bounded reconnect, stale detection, history race, backfill, credit spacing, buffer limit, duplicate and stale-symbol callback checks. `npm run build`: PASS; library 33.75 KB minified / 9.38 KB gzip; demo 35.63 KB minified / 11.42 KB gzip; separate server artifact 18.16 KB. `npm ls --omit=dev --all`: PASS, empty runtime tree. Library/demo output contains no upstream transport module or credential (source/build audit).
+- `npm run typecheck`: PASS. `npm test`: PASS, 38 tests in 9 files; all 31 Phase 3 tests remain. Added multiplex/reference-count/credit cap, ack gating, bounded reconnect, stale detection, history race, backfill, credit spacing, buffer limit, duplicate and stale-symbol callback checks. `npm run build`: PASS; library 33.75 KB unminified Vite ES output (originally mislabelled "minified") / 9.38 KB gzip; demo 35.63 KB unminified Vite ES output (originally mislabelled "minified") / 11.42 KB gzip; separate server artifact 18.16 KB. `npm ls --omit=dev --all`: PASS, empty runtime tree. Library/demo output contains no upstream transport module or credential (source/build audit).
 - Credentialed local test: localhost `/api/config` enabled BTC/USD; `/api/history` HTTP 200 / 58 candles in one-hour query; eight-second SSE observation had `connecting`/`connected` and six ticks. Credential and prices were not printed. A first bind attempt failed with sandbox `EPERM`; approved local socket execution succeeded. Headless Chrome `--dump-dom` loaded the localhost demo, showed connected simulation, one deliberate missing interval, enabled Local Live control and no browser exception in the returned DOM; this did not click through the live mode in Chrome.
 - R03: PARTIAL — initial history and live event transport verified separately; live-mode chart rendering in a real browser and sustained cadence not measured. R04: PARTIAL — native on-demand renderer integration tested, live flicker capture NOT RUN. R05: PARTIAL — timer/socket/subscription cleanup tests pass, heap trend NOT RUN. R10: PARTIAL — bounded retry/backfill/stale/failure tests pass, extended outage behavior unmeasured. R11: PARTIAL — aggregation and duplicate tests pass, provider corrections without sequence IDs rely on authoritative REST history. R13: PARTIAL — public chart integration tested with a stub and demo, external consumer package test NOT RUN. R25: PARTIAL — local bundle/credential audit passed; public deployment and distribution permission UNVERIFIED.
 - Phase 4 gate: PARTIAL. The local transport implementation and deterministic tests pass, but actual browser Local Live chart smoke and public-display permission remain open. Phase 5 analytics were not started.
@@ -98,7 +98,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 
 - Evidence: `docs/evidence/phase4-browser.txt` and `docs/evidence/phase4-live.png`. Chrome selected Local Live over the localhost relay, displayed BTC/USD historical candles, received 116 ticks in 137 seconds, crossed a 5m boundary, and showed changing Canvas pixels after a provisional equal-timestamp ordering fix. Pan, zoom, crosshair, historical viewport hold during nine incoming ticks, timeframe switch and Go Live were observed.
 - A relay shutdown initially failed to close its SSE response. `server/index.ts` now ends active streams on shutdown; repeat Chrome test observed disconnected status, reconnect, one additional history request, recovered status and resumed ticks. Three repeated Simulation/Local Live cycles completed; four SSE requests had four matching close/completion events. The pagehide-to-about:blank close event was not visible in the one-second CDP check, so that browser-specific cleanup check remains inconclusive.
-- `npm run typecheck`: PASS. `npm test`: PASS, 39/39 in nine files, including new equal-timestamp provisional-close regression. `npm run build`: PASS, library 33.72 KB minified / 9.36 KB gzip, demo 35.60 KB / 11.40 KB gzip, separate server 18.36 KB. `npm ls --omit=dev --all`: PASS, empty runtime dependency tree.
+- `npm run typecheck`: PASS. `npm test`: PASS, 39/39 in nine files, including new equal-timestamp provisional-close regression. `npm run build`: PASS, library 33.72 KB unminified Vite ES output (originally mislabelled "minified") / 9.36 KB gzip, demo 35.60 KB / 11.40 KB gzip, separate server 18.36 KB. `npm ls --omit=dev --all`: PASS, empty runtime dependency tree.
 - Browser network destinations: same-origin localhost only. Credential byte scan: absent from library bundle, demo bundle and PNG; screenshot visually checked; zero recorded browser runtime exceptions. Local evidence does not authorize public display or redistribution.
 - Phase 4 final local verification: PASS for historical/live browser rendering, more than two minutes of updates, controls, deterministic mock faults and observed reconnect/backfill. Remaining R05 heap/pagehide evidence and public-display authorization are open; Phase 5 not started.
 
@@ -111,3 +111,38 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 - Browser: PASS in emulated headless Chromium for overlay toggle, mouse and touch range selection, zoom/pan with a selection, duplicate counting, a correction updating analytics, gap recovery to filled, JSON download and copy, Escape, and listener cleanup on destroy. Evidence: `docs/evidence/phase5-browser.txt`, `phase5-*.png`, `phase5-range-export.json`, `phase5-verify.mjs`.
 - NOT RUN: backfilling-state visual in the browser (unit-tested only), physical touch device, Local Live with Phase 5 features, heap trend. Phase 6 items remain open: pagehide verification in a real navigation, public data display permission, comparative benchmarks, independent consumer.
 - Phase 5 gate: PASS for the implementation and automated and emulated verification. Not a claim of user-validated usefulness.
+
+## Phase 6 final verification and audit (2026-12-13)
+
+### Commands and outcomes (final build)
+- `npm run typecheck`: PASS. `npm test`: PASS, 70/70 in 11 files (the 61 Phase 5 tests preserved; +9 for lifecycle, retention, structural refresh, reconnect and outage backfill). `npm run build`: PASS (library + declarations, demo, server). `npm run size`: minified 46,592 B (gzip-9 14,650 B), unminified ES 60,211 B (16,601 B); target < 50,000 B minified MET.
+- `npm ls --omit=dev --all`: empty. Prohibited-library grep over `src`, `demo`, `examples`, `bench`, `package.json`: none (the only match is the substring `chart.js` inside our own `pulsechart.js` path). Competitor packages exist only in a scratch directory used by `research/competitors/`.
+- Credential scan: the `.env.local` key value (read without printing) occurs in no tracked file in any commit, nor in the working tree, `dist`, or evidence images. `.env.local` is ignored by `.env.*`; `.env.example` holds placeholders only.
+- `docs/CHALLENGE.md`: unchanged (`git diff` empty).
+
+### Size labels corrected
+Phases 1–4 recorded Vite's printed `dist/lib/pulsechart.js` size as "minified". It was the unminified ES output; those rows are now relabelled. The current build ships a real `pulsechart.min.js`. Historical and current figures measure different artifacts and must not be compared.
+
+### Evidence index
+| Area | Evidence |
+|---|---|
+| Lifecycle (unit) | `tests/lifecycle.test.ts`: 200 cycles at 0/0/0 listeners/frames/observers after destroy; destroy races for drag, pending history and backfill |
+| Lifecycle (browser/relay) | `docs/evidence/phase6-live-verify.log`, `phase6-integration.txt`: streams/subscriptions/connections 0 after mode switch ×3, reload, real navigation, Back, browser close |
+| Local Live with both innovations | `phase6-live-verify.log`, `phase6-local-live.png`, `phase6-live-recovered.png` |
+| Simulation demo, keyboard, touch | `phase6-integration.txt`, `phase6-demo.png`, `phase6-demo-mobile.png` |
+| Independent consumers | `examples/`, `phase6-integration.txt` (packed tarball, Node import, vanilla, TS, iframe) |
+| Benchmarks and memory | `docs/benchmarks.md`, `docs/evidence/benchmarks/*.json` |
+| Static deployment rehearsal | `phase6-integration.txt` (CSP from `vercel.json`, non-localhost host, no `/api` calls) |
+
+### Status changes this phase
+- R05 PARTIAL → PASS (scoped): the real-navigation cleanup that was inconclusive in Phase 4 is now verified through relay diagnostics.
+- R14 NOT RUN → PASS (Chromium).
+- R19 BLOCKED → PARTIAL.
+- R02, R13, R24, R25 → PASS with the evidence above.
+- R04, R15, R17, R21 remain PARTIAL.
+
+### Not run / blocked
+- Physical mobile devices; Firefox and Safari; real-user validation.
+- A Dart port.
+- Public deployment: no hosting CLI or credentials on this machine; Simulation-only `vercel.json` prepared.
+- Public display of Twelve Data: no written permission, so BLOCKED.

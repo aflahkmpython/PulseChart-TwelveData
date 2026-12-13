@@ -53,4 +53,14 @@ describe("PulseChart viewport and hover",()=>{
   expect(chart.getRangeSelection()).toEqual({from:300_000,to:900_000});expect(chart.getRangeAnalytics(undefined,9_000_000)).toEqual(before);
   expect(before).toMatchObject({availableCandles:10,expectedCandles:10,timeframe:"1m"});chart.destroy();
  });
+ it("refreshes integrity on new buckets and closes but not on open-candle revisions, while analytics still see revisions",()=>{
+  vi.stubGlobal("requestAnimationFrame",vi.fn(()=>1));vi.stubGlobal("cancelAnimationFrame",vi.fn());vi.stubGlobal("ResizeObserver",undefined);vi.stubGlobal("document",{createElement:(kind:string)=>node(kind)});vi.stubGlobal("window",{devicePixelRatio:1});
+  const host=node("section") as unknown as HTMLElement;Object.assign(host,{clientWidth:600,clientHeight:300});const chart=createChart(host,{symbol:"X",expectedSession:()=>true});
+  chart.setHistory([candle(0),candle(60_000),candle(180_000)]);const missing=()=>chart.getDataHealth().gaps.filter(g=>g.state==="missing").length;expect(missing()).toBe(1);
+  const open:Candle={t:240_000,o:10,h:11,l:9,c:10,v:1,rev:1,closed:false};chart.pushUpdate(open);
+  let notices=0;chart.onIntegrityChange(()=>notices++);chart.setRangeSelection({from:180_000,to:300_000});
+  chart.pushUpdate({...open,c:10.5,rev:2});expect(notices).toBe(1);expect(chart.getRangeAnalytics(undefined,1e9)?.provisional).toBe(true);
+  chart.pushUpdate({...open,c:10.5,rev:3,closed:true});expect(chart.getRangeAnalytics(undefined,1e9)).toMatchObject({lastPrice:10.5,provisional:false});
+  chart.pushUpdate({...candle(420_000),closed:false});expect(missing()).toBe(2);chart.destroy();
+ });
 });

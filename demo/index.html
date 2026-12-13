@@ -1,2 +1,90 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PulseChart</title><link rel="stylesheet" href="./style.css"></head><body><main><header><h1>PulseChart</h1><p id="mode-label">Simulated BTC/USD feed</p></header><div class="feed-controls"><button id="mode-mock" aria-pressed="true">Simulation</button><button id="mode-live" disabled>Local Live</button><button id="chaos">Inject feed faults</button><button id="recover-mock">Recover mock gap</button><button id="correct-mock">Correct mock candle</button><span id="health" role="status" aria-live="polite">Connection: connecting</span></div><nav aria-label="Chart controls"><div class="timeframes"><button data-timeframe="1m" aria-pressed="true">1m</button><button data-timeframe="5m">5m</button><button data-timeframe="15m">15m</button><button data-timeframe="1h">1h</button></div><div class="navigation"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="go-live">Go Live</button></div></nav><div class="analysis-controls"><button id="integrity-toggle" aria-pressed="false">Integrity Lens</button><button id="range-tool" aria-pressed="false">Select range</button><button id="range-clear">Clear range</button><button id="json-copy">Copy JSON</button><button id="json-download">Download JSON</button></div><section id="chart" aria-label="BTC/USD candlestick chart"></section><p id="viewport" class="note" aria-live="polite"></p><p id="inspection" aria-live="polite">Move over the chart to inspect a candle.</p><section class="analysis-panel" aria-label="Data integrity and range analysis"><p id="integrity-summary" class="note" aria-live="polite">Data health loading.</p><p class="legend">Integrity Lens: <span class="missing">missing</span> · <span class="backfill">backfilling</span> · <span class="filled">filled</span> · <span class="unavailable">unavailable</span> · <span class="correction">◆ correction</span></p><div id="range-summary" aria-live="polite">Select a range on the chart to see coverage-aware statistics.</div><p id="export-status" class="note" role="status"></p></section><p class="note">Simulation is deterministic and works offline. Local Live is available only through the optional localhost relay. BTC/USD is treated as continuously traded in UTC; unavailable provider intervals are not filled with invented prices.</p></main><script type="module" src="./main.ts"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseChart</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>PulseChart</h1>
+  <span id="mode-badge" class="badge sim">SIMULATED DATA</span>
+  <p id="mode-label">Simulated BTC/USD feed (seeded MockFeed, not market data)</p>
+  <span id="health" class="pill" role="status" aria-live="polite">Connection: connecting</span>
+</header>
+
+<div class="toolbar">
+  <div class="group" role="group" aria-label="Data source">
+    <span class="group-label">Source</span>
+    <button id="mode-mock" aria-pressed="true">Simulation</button>
+    <button id="mode-live" disabled title="Requires the optional localhost relay with authorized credentials">Local Live</button>
+  </div>
+  <div class="group" role="group" aria-label="Chaos testing (simulation only)">
+    <span class="group-label">Chaos test</span>
+    <button id="chaos">Inject feed faults</button>
+    <button id="recover-mock">Backfill gap</button>
+    <button id="correct-mock">Correct candle</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="group" role="group" aria-label="Timeframe">
+    <span class="group-label">Timeframe</span>
+    <button data-timeframe="1m" aria-pressed="true">1m</button>
+    <button data-timeframe="5m" aria-pressed="false">5m</button>
+    <button data-timeframe="15m" aria-pressed="false">15m</button>
+    <button data-timeframe="1h" aria-pressed="false">1h</button>
+  </div>
+  <div class="group" role="group" aria-label="View">
+    <span class="group-label">View</span>
+    <button id="zoom-in" aria-label="Zoom in">+</button>
+    <button id="zoom-out" aria-label="Zoom out">−</button>
+    <button id="reset">Reset</button>
+    <button id="go-live">Go Live</button>
+  </div>
+  <div class="group" role="group" aria-label="Analysis">
+    <span class="group-label">Analysis</span>
+    <button id="integrity-toggle" aria-pressed="false">Integrity Lens</button>
+    <button id="range-tool" aria-pressed="false">Select range</button>
+    <button id="range-clear">Clear range</button>
+  </div>
+</div>
+
+<section id="chart" aria-label="BTC/USD candlestick chart. Drag to pan, wheel or pinch to zoom. In range mode, drag to select; Escape cancels."></section>
+<div class="statusline">
+  <span id="viewport" aria-live="polite"></span>
+  <span id="inspection" aria-live="polite">Hover or touch the chart to inspect a candle.</span>
+</div>
+
+<div class="panels">
+  <section class="panel" aria-labelledby="health-title">
+    <h2 id="health-title">Data Integrity Lens</h2>
+    <dl id="integrity-summary" class="stats" aria-live="polite"></dl>
+    <p class="legend" aria-label="Overlay legend">
+      <span class="swatch missing"></span>missing
+      <span class="swatch backfill"></span>backfilling
+      <span class="swatch filled"></span>filled
+      <span class="swatch unavailable"></span>schedule unknown
+      <span class="correction">◆</span> historical correction
+    </p>
+  </section>
+  <section class="panel" aria-labelledby="range-title">
+    <h2 id="range-title">Smart Range Intelligence</h2>
+    <p id="range-empty" class="note">Press <b>Select range</b>, then drag across the chart (touch works too).</p>
+    <dl id="range-summary" class="stats" aria-live="polite"></dl>
+    <ul id="range-warnings" class="warnings"></ul>
+    <div class="export">
+      <button id="json-copy">Copy JSON</button>
+      <button id="json-download">Download JSON</button>
+      <span id="export-status" class="note" role="status"></span>
+    </div>
+  </section>
+</div>
+
+<p class="note">Every number shown is computed by the library from the candles on screen; nothing is hardcoded. "Unavailable" means the data needed for that statistic is missing, so no value is invented. BTC/USD is treated as continuously traded (24/7, UTC). Simulation is seeded and works offline. Local Live needs the localhost relay and authorized credentials.</p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

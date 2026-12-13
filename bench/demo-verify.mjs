@@ -1,0 +1,40 @@
+// Phase 6 Simulation demo verification (built demo, static server, no relay). Usage: node bench/demo-verify.mjs <url> <outdir>
+import { chromium } from "playwright-core";
+const [url, out] = process.argv.slice(2);
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 } });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin });
+const p = await ctx.newPage(); const errs = []; p.on("pageerror", e => errs.push(String(e))); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+const t = s => p.locator(s).innerText().then(x => x.replace(/\s+/g, " ")); const n = (s, re) => t(s).then(x => Number(x.match(re)?.[1]));
+await p.goto(url); await p.waitForTimeout(1500);
+await p.click("#integrity-toggle"); await p.click("#range-tool");
+const bx = await p.locator("#chart canvas").first().boundingBox();
+await p.mouse.move(bx.x + 40, bx.y + 150); await p.mouse.down(); await p.mouse.move(bx.x + bx.width * 0.85, bx.y + 150, { steps: 6 }); await p.mouse.up();
+const r0 = await t("#range-summary"); console.log("range:", r0);
+await p.click("#chaos"); await p.waitForTimeout(400);
+console.log("after chaos: duplicates", await n("#integrity-summary", /SUPERSEDED TICKS (\d+)/i), "reconnects", await n("#integrity-summary", /RECONNECTS (\d+)/i));
+await p.click("#correct-mock"); await p.waitForTimeout(400); const r1 = await t("#range-summary");
+console.log("correction changed analytics:", r0 !== r1, "| corrections", await n("#integrity-summary", /CORRECTIONS (\d+)/i));
+await p.click("#json-copy"); await p.waitForTimeout(200); const clip = JSON.parse(await p.evaluate(() => navigator.clipboard.readText()));
+console.log("clipboard JSON schema", clip.schemaVersion, "keys", Object.keys(clip).length, "| status:", await t("#export-status"));
+// Keyboard: Tab reaches controls, Space toggles a pressed state, focus ring is visible (outline style), Escape clears selection.
+await p.focus("#reset"); await p.keyboard.press("Tab"); const focused = await p.evaluate(() => document.activeElement?.id);
+const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+await p.focus("#integrity-toggle"); await p.keyboard.press("Space"); const pressed = await p.getAttribute("#integrity-toggle", "aria-pressed");
+await p.locator("#chart .pulsechart").focus(); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+console.log("keyboard: Tab after Reset ->", focused, "| outline", outline, "| Space toggled lens to", pressed, "| after Escape range empty:", await p.locator("#range-empty").isVisible());
+await p.screenshot({ path: `${out}/phase6-demo.png` });
+// Touch emulation on a phone-sized context: range drag does not pan; pinch zoom changes the viewport.
+const tc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }); const tp = await tc.newPage();
+await tp.goto(url); await tp.waitForTimeout(1500); await tp.tap("#range-tool"); const tb = await tp.locator("#chart canvas").first().boundingBox(); const cdp = await tc.newCDPSession(tp);
+const v0 = await tp.locator("#viewport").innerText(); const y = tb.y + tb.height * 0.4;
+await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tb.x + 30, y }] });
+for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tb.x + 30 + i * 30, y }] });
+await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await tp.waitForTimeout(200);
+console.log("touch range:", (await tp.locator("#range-summary").innerText()).replace(/\s+/g, " ").slice(0, 90), "| viewport unchanged:", v0 === await tp.locator("#viewport").innerText());
+await tp.tap("#range-tool"); const cx = tb.x + tb.width / 2;
+await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx - 30, y, id: 1 }, { x: cx + 30, y, id: 2 }] });
+for (let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx - 30 - i * 12, y, id: 1 }, { x: cx + 30 + i * 12, y, id: 2 }] });
+await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await tp.waitForTimeout(200);
+console.log("pinch: viewport", v0, "->", await tp.locator("#viewport").innerText());
+await tp.screenshot({ path: `${out}/phase6-demo-mobile.png`, fullPage: true });
+console.log("errors:", errs); await b.close();

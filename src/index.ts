@@ -1,4 +1,4 @@
-/** Phase 0 package entry. The chart API is implemented incrementally in later phases. */
+/** PulseChart public entry. Import only from this module (package root); internal paths are not a stable API. */
 export const packageName = "pulsechart" as const;
 
 export type { Candle, Tick, Gap, Timeframe } from "./core/types";
@@ -19,5 +19,11 @@ export type { ChartSnapshot } from "./core/state";
 export type { ExpectedSession } from "./core/gaps";
 export type { Dimensions, PlotArea, AxisTick, CandleGeometry, CrosshairGeometry, GapOverlay } from "./core/geometry";
 export { createChart, PulseChart } from "./browser/chart";
-export type { ChartOptions } from "./browser/chart";
-export type { ChartColors, RenderStats } from "./browser/canvas-renderer";
+export type { ChartOptions, ChartEventMap } from "./browser/chart";
+export type { ChartColors, RenderStats, HoverInfo } from "./browser/canvas-renderer";
+// Credential-free feed helpers. The Twelve Data adapter is deliberately not exported for browsers: it needs a private key.
+export { MockFeed } from "./feed/mock";
+export type { MockEvent } from "./feed/mock";
+export { LocalRelayFeed } from "./feed/local-relay";
+export { LiveChartController } from "./feed/live-chart";
+export type { FeedHealth } from "./feed/live-chart";

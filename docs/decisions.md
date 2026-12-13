@@ -60,3 +60,19 @@ The core returns numbers unrounded; the demo rounds only for display. `exportAna
 **Consumer guidance.** `onRangeChange` fires when the selection changes. `onIntegrityChange` fires on every accepted data or feed change; recompute `getRangeAnalytics()` there (the demo does), never on pointer movement.
 
 **Rejected:** resetting the drawdown peak at gaps (it hides losses across outages); treating a gap-crossing return as one interval (inflates volatility); interpolating missing candles (fabrication).
+
+## Phase 6 decisions (2026-12-13)
+
+| Decision | Basis and trade-off |
+|---|---|
+| Skip the integrity rescan for open-candle revisions | Measured 16.9 ms median and 30.5 ms p95 per live tick at 50k. A revision of the still-open latest candle can't change gaps or coverage. New buckets, closes and history still rescan (4.2 ms at 50k). Rejected: a time-sliced or async scan (more state, delayed health). |
+| Linear `analyzeRange` (no copies, sort only when unsorted, Welford variance) | 13.4 → 4.2 ms at 50k in Node. Validation kept because it is a public pure API. |
+| Bounded 240-bucket raw-event window in `TickAggregator` | Heap grew 10 MB per 36k ticks with 5,000 retained buckets; now it plateaus at 18.6 MB. Late ticks older than the window are *superseded*, never merged into a partial recomputation. Authoritative history corrects those buckets. |
+| Sorted bulk eviction | The old per-bucket `Math.min(...keys)` eviction took 23.5 s for a 50k reconcile. |
+| Outage recovery is detected across `connecting` states; the requested window shows as backfilling | Local Live showed 0 reconnects and no backfilling state after a real outage, because the relay sends `connecting` before `connected`. Unsupplied windows beyond known data are dropped as unknown, keeping disconnection separate from confirmed gaps. |
+| `markBackfill(range)` public method | Integrators running their own history fetch can show the backfilling state. The demo uses it for a labelled, simulated 2.5 s backfill. |
+| Minified build and declarations shipped; `exports` map | Earlier phases labelled Vite's unminified ES output as "minified". There are now real `.min.js` and `.d.ts` artifacts, measured by `npm run size`. |
+| Public demo is Simulation-only; `vercel.json` added; relay probe only on localhost | No written public-display permission for Twelve Data. The static build does not request `/api/*` on public hosts. |
+| Competitor harness outside the shipped tree; packages installed only in scratch | Satisfies "never shipped or imported". Results are reproducible from `research/competitors/README.md`. |
+
+Superseded note: the Phase 1 metric line above ("reset/withhold at a gap" for drawdown) was replaced in Phase 5. The drawdown peak spans gaps, with a warning.

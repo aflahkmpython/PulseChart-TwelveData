@@ -1,6 +1,8 @@
 # Reproducible benchmark plan
 
-Status: planned, no timed chart results. Run only when a built library and isolated competitor harness exist. Record date, OS, CPU, RAM, browser/version, DPR, power mode, Vite build mode, bundle hashes, tool versions, dataset seed, dimensions, warmup and raw measurements. Competitor packages stay in `/tmp` or a separate research checkout, never shipped or imported into PulseChart.
+Status (Phase 6, 2026-12-13): executed. Results, deviations and limitations are in `docs/benchmarks.md`. Deviations from this plan: a scripted API-driven pan/zoom trace (120 frames) instead of a 10-second gesture trace; no input-to-frame latency or anchor-error measurement; no 5-minute real-time stream (replaced by 108k simulated ticks in `bench/memory-run.mjs`); heap via CDP after forced GC, not manual snapshots. Original plan text follows.
+
+Original status: planned, no timed chart results. Run only when a built library and isolated competitor harness exist. Record date, OS, CPU, RAM, browser/version, DPR, power mode, Vite build mode, bundle hashes, tool versions, dataset seed, dimensions, warmup and raw measurements. Competitor packages stay in `/tmp` or a separate research checkout, never shipped or imported into PulseChart.
 
 Use deterministic 1m OHLCV fixtures of 1k, 10k and 50k candles, with a separate injected gap/revision fixture. Compare a single candlestick chart at 1200×700 CSS px, DPR 1 and 2, same visible window, interactions and disabled animations where possible. Document any missing feature parity. Repeat 5 warmups and 20 measured runs; report median, p95 and raw samples. Never compare a competitor's line-only Boost path with our candlestick path as equivalent.
 

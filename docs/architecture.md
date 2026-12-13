@@ -60,3 +60,32 @@ The first headless browser smoke test showed a blank chart because an unbound na
 ## Phase 5 analytics and integrity boundary (2026-12-13)
 
 `src/core/analytics.ts` (analyzeRange, exportAnalytics) and `src/core/integrity.ts` (DataIntegrity) are pure TypeScript with no DOM or Canvas, and take injected time. `PulseChart` feeds them from the private SeriesStore (`store.visible` over the selected range only). It draws gaps, correction markers and the selection on the overlay canvas only, clipped to the plot. It exposes `getDataHealth, setIntegrityVisible, setRangeSelectionMode, setRangeSelection, clearRangeSelection, getRangeAnalytics, exportSnapshot, onIntegrityChange, onRangeChange`, all returning copies. The selection is stored as UTC milliseconds. In selection mode one pointer selects instead of panning, and a second pointer cancels the selection and pinches. Escape cancels a drag first, then clears the range. Destroy clears all listener sets and the keyboard abort.
+
+## Phase 6 delivery boundary and portability (2026-12-13)
+
+- **Packaging:**
+  - `npm run build:lib` emits `dist/lib/pulsechart.js` (readable ESM), `dist/lib/pulsechart.min.js` (minified by esbuild through a small Vite plugin in `vite.config.ts`) and `dist/lib/types/**` (`tsconfig.build.json`, declarations only).
+  - `package.json` `exports`: `"."` and `"./min"`, `sideEffects: false`, `files: ["dist/lib"]`.
+  - Credential-free feed helpers (`MockFeed`, `LocalRelayFeed`, `LiveChartController`) are exported. The Twelve Data adapter is not.
+- **Hot-path changes, behaviour unchanged:**
+  - `pushUpdate` skips the integrity rescan for revisions of the still-open latest candle.
+  - `analyzeRange` is linear and makes no copies.
+  - `TickAggregator` keeps raw events for a bounded 240-bucket window and evicts with a sorted bulk pass.
+- **Integrity transport semantics:** `DataIntegrity.setConnection` reports recovery from an outage even through intermediate `connecting` states. The chart then marks the requested window, from the last event to now, as *backfilling*. An unsupplied window beyond the last known candle is dropped as unknown, not declared missing.
+- **Relay diagnostics:** `/api/diagnostics` on the localhost relay reports counts only (SSE streams, pending history requests, socket state, symbols, connections) for lifecycle verification.
+
+### Porting to Flutter (contract, not an implementation)
+
+No Flutter code exists. The port surface is deliberately small and explicit:
+
+| Layer | TypeScript source | Dart equivalent |
+|---|---|---|
+| Types | `src/core/types.ts`: `Candle {t,o,h,l,c,v?,rev,closed?}`, `Tick`, `Gap`, `Timeframe`. UTC ms integers, half-open ranges | Immutable classes with `int` ms and `double` prices; `null` volume preserved |
+| Validation and store | `series-store.ts`: sorted, bounded, revision-ordered upsert returning `inserted` / `updated` / `duplicate` / `stale` | A `List` with binary-search insertion; the same return codes |
+| Reconciliation | `aggregate.ts`: bucket math, dedupe key `(t, price, dayVolume)`, authoritative buckets, event window | Direct translation (no platform APIs) |
+| Scales and geometry | `scales.ts`, `geometry.ts`: time and price to pixel, ticks, candle rectangles, gap overlays, crosshair | A `CustomPainter` consumes the same rectangles |
+| Analytics and integrity | `analytics.ts`, `integrity.ts`: formulas in `docs/decisions.md`, injected `nowMs` | Pure functions plus a small state class |
+| State | `state.ts`: viewport, zoom and pan clamps, follow-latest | A `ChangeNotifier` wrapping the same math |
+| Platform | `src/browser/*` (Canvas, pointer events, rAF, ResizeObserver) and `src/feed/local-relay.ts` (SSE) | Rewritten per platform: `GestureDetector`, `Ticker`, `LayoutBuilder`, WebSocket or HTTP |
+
+The Vitest suites for `src/core` are deterministic fixtures, with seeded data and injected clocks. They are the intended cross-language conformance tests: a Dart port should reproduce their inputs and expected outputs.

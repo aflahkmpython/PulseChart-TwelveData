@@ -13,3 +13,12 @@ Original challenge remains authoritative. Every phase stops for review with type
 | 6 — Public API, verification, demo, docs and deployment-ready build | 22:00 | Independent TS/JS/embedded consumers; lifecycle tests; browser tests; comparative benchmarks; honest compliance and security docs. Deployment requires authorization. | R01–R25 |
 
 Phase 0 historical evidence is in `docs/research.md`, `docs/decisions.md`, `docs/architecture.md`, `docs/benchmark-methodology.md`, and `docs/data-provider.md`. Subsequent phase status belongs in `docs/COMPLIANCE.md`; never turn a planned check into PASS without evidence.
+
+## Phase status (2026-12-13, end of Phase 6)
+
+Phases 0–6 delivered, each stopping for review. The final status per requirement is in `docs/COMPLIANCE.md` under "Phase 6 final verification and audit", and open items are in `docs/limitations.md`. Next work, if continued:
+- physical-device and cross-browser testing;
+- real-user task sessions;
+- a tail-incremental integrity scan to remove the ~4 ms at 50k on new buckets;
+- a Dart port driven by the `src/core` fixtures;
+- public deployment once permission and hosting credentials exist.

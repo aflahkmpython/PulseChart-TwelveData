@@ -5,14 +5,34 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "vite build && vite build --config vite.demo.config.ts && vite build --config vite.server.config.ts",
-    "serve:local": "node dist/server/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:lib": "vite build && tsc -p tsconfig.build.json",
+    "build:demo": "vite build --config vite.demo.config.ts",
+    "build": "npm run build:lib && npm run build:demo && vite build --config vite.server.config.ts",
+    "size": "node scripts/size.mjs",
+    "examples": "npm run build:lib && tsc -p examples/typescript && node scripts/static-server.mjs . 4180",
+    "serve:local": "node dist/server/server.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^5.9.3",
     "vite": "^7.3.0",
     "vitest": "^4.0.0"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/lib/types/index.d.ts",
+      "import": "./dist/lib/pulsechart.js"
+    },
+    "./min": {
+      "types": "./dist/lib/types/index.d.ts",
+      "import": "./dist/lib/pulsechart.min.js"
+    }
+  },
+  "types": "./dist/lib/types/index.d.ts",
+  "module": "./dist/lib/pulsechart.js",
+  "files": [
+    "dist/lib"
+  ],
+  "sideEffects": false
 }
