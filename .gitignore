@@ -7,3 +7,7 @@ test-results/
 .env
 .env.*
 !.env.example
+# Local Live output contains Twelve Data prices; not publishable without display rights
+docs/evidence/*live*.png
+docs/evidence/*live-verify.log
+live-verify.log

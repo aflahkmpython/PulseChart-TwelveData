@@ -96,7 +96,7 @@ Compared every paragraph and bullet in `docs/CHALLENGE.md` to R01–R25. No chal
 
 ## Phase 4 final browser verification (2026-12-13)
 
-- Evidence: `docs/evidence/phase4-browser.txt` and `docs/evidence/phase4-live.png`. Chrome selected Local Live over the localhost relay, displayed BTC/USD historical candles, received 116 ticks in 137 seconds, crossed a 5m boundary, and showed changing Canvas pixels after a provisional equal-timestamp ordering fix. Pan, zoom, crosshair, historical viewport hold during nine incoming ticks, timeframe switch and Go Live were observed.
+- Evidence: `docs/evidence/phase4-browser.txt`. The screenshot `phase4-live.png` was removed before publication because it showed Twelve Data prices. Chrome selected Local Live over the localhost relay, displayed BTC/USD historical candles, received 116 ticks in 137 seconds, crossed a 5m boundary, and showed changing Canvas pixels after a provisional equal-timestamp ordering fix. Pan, zoom, crosshair, historical viewport hold during nine incoming ticks, timeframe switch and Go Live were observed.
 - A relay shutdown initially failed to close its SSE response. `server/index.ts` now ends active streams on shutdown; repeat Chrome test observed disconnected status, reconnect, one additional history request, recovered status and resumed ticks. Three repeated Simulation/Local Live cycles completed; four SSE requests had four matching close/completion events. The pagehide-to-about:blank close event was not visible in the one-second CDP check, so that browser-specific cleanup check remains inconclusive.
 - `npm run typecheck`: PASS. `npm test`: PASS, 39/39 in nine files, including new equal-timestamp provisional-close regression. `npm run build`: PASS, library 33.72 KB unminified Vite ES output (originally mislabelled "minified") / 9.36 KB gzip, demo 35.60 KB / 11.40 KB gzip, separate server 18.36 KB. `npm ls --omit=dev --all`: PASS, empty runtime dependency tree.
 - Browser network destinations: same-origin localhost only. Credential byte scan: absent from library bundle, demo bundle and PNG; screenshot visually checked; zero recorded browser runtime exceptions. Local evidence does not authorize public display or redistribution.
@@ -127,8 +127,8 @@ Phases 1–4 recorded Vite's printed `dist/lib/pulsechart.js` size as "minified"
 | Area | Evidence |
 |---|---|
 | Lifecycle (unit) | `tests/lifecycle.test.ts`: 200 cycles at 0/0/0 listeners/frames/observers after destroy; destroy races for drag, pending history and backfill |
-| Lifecycle (browser/relay) | `docs/evidence/phase6-live-verify.log`, `phase6-integration.txt`: streams/subscriptions/connections 0 after mode switch ×3, reload, real navigation, Back, browser close |
-| Local Live with both innovations | `phase6-live-verify.log`, `phase6-local-live.png`, `phase6-live-recovered.png` |
+| Lifecycle (browser/relay) | `phase6-integration.txt`: streams/subscriptions/connections 0 after mode switch ×3, reload, real navigation, Back, browser close |
+| Local Live with both innovations | `docs/data-provider.md` (Phase 6 Local Live section); raw log and screenshots removed before publication because they showed Twelve Data prices |
 | Simulation demo, keyboard, touch | `phase6-integration.txt`, `phase6-demo.png`, `phase6-demo-mobile.png` |
 | Independent consumers | `examples/`, `phase6-integration.txt` (packed tarball, Node import, vanilla, TS, iframe) |
 | Benchmarks and memory | `docs/benchmarks.md`, `docs/evidence/benchmarks/*.json` |

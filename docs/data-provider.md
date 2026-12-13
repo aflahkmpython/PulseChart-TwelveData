@@ -38,7 +38,7 @@ BTC/USD is treated as a **continuous 24/7 market**: every 1m interval is expecte
 
 ## Phase 6 Local Live verification (2026-12-13)
 
-`bench/live-verify.mjs` started the relay on 127.0.0.1:4175 with `.env.local`, which the relay process alone reads, and drove Chromium. Observed (log: `docs/evidence/phase6-live-verify.log`):
+`bench/live-verify.mjs` started the relay on 127.0.0.1:4175 with `.env.local`, which the relay process alone reads, and drove Chromium. Observed (the raw log and screenshots were removed before publication because they contained Twelve Data prices; rerun `bench/live-verify.mjs` locally to reproduce):
 - **History and stream:** BTC/USD history rendered: 359 finalized of 359 expected at the start of the final run; an earlier run had one provider gap, 358 of 359. Live ticks moved the last candle, and a 1m boundary was crossed during a 70 s sample.
 - **Volume:** history had no volume, so range volume was `null` with a warning.
 - **Range on real history:** 49 of 49 candles, provisional live candle excluded. The analytics panel changed twice in 70 s as live data arrived. The UTC selection survived a 5m/15m/1h/1m cycle.

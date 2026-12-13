@@ -20,7 +20,7 @@ Unit lifecycle (tests/lifecycle.test.ts):
   destroy during pending initial history: AbortSignal aborted, adapter unsubscribed, late history and ticks never reach the chart
   destroy during reconnect backfill: backfill request aborted, late result never reconciled
 
-Local Live lifecycle (bench/live-verify.mjs; relay on 127.0.0.1:4175 started by the script; counts from /api/diagnostics; full log docs/evidence/phase6-live-verify.log):
+Local Live lifecycle (bench/live-verify.mjs; relay on 127.0.0.1:4175 started by the script; counts from /api/diagnostics):
   Local Live active: streams 1, socket open, symbols 1, connections 1
   3x Simulation<->Local Live: each Simulation -> streams 0 / symbols 0 / socket idle; each Live -> streams 1 / symbols 1 (no accumulation)
   reload while live -> 0 / 0 / idle; real navigation to about:blank while live (pagehide) -> 0 / 0 / idle, connections 0

@@ -1,5 +1,5 @@
 PulseChart Phase 4 final browser verification — 2026-12-13 (Dubai)
-Environment: macOS, Node 24.14.1, headless Google Chrome via Chrome DevTools Protocol; Vite production demo served by the existing native Node relay at 127.0.0.1:4174. Local relay enabled with gitignored .env.local. No public deployment. Screenshot: docs/evidence/phase4-live.png. No credential or raw tick price was written to this evidence log.
+Environment: macOS, Node 24.14.1, headless Google Chrome via Chrome DevTools Protocol; Vite production demo served by the existing native Node relay at 127.0.0.1:4174. Local relay enabled with gitignored .env.local. No public deployment. Screenshot removed before publication (it showed Twelve Data prices). No credential or raw tick price was written to this evidence log.
 
 Live browser run:
 - Chrome opened the demo and selected Local Live. The button was enabled; health changed to connected. Historical BTC/USD candles were present on Canvas (706x298 internal pixels; 2,104 non-background sampled pixels in the first check), crosshair inspection returned an OHLC candle, and the refreshed screenshot visibly shows the candle plot and unavailable-volume label.

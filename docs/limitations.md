@@ -30,7 +30,7 @@ These are stated plainly. None is hidden by a PASS elsewhere.
 ## Security and data hygiene
 - Raw series live in private class fields, not globals or DOM attributes. That is hygiene, **not** confidentiality: anyone with DevTools can read what reaches the browser.
 - The Twelve Data key is read only by the localhost relay process. A credential scan of history, working tree, `dist` and evidence images found no occurrence of the key.
-- `docs/evidence/phase4-live.png`, `phase6-local-live.png`, `phase6-live-recovered.png` and `phase6-live-verify.log` contain Twelve Data-derived BTC/USD prices. The repository is private. Remove or redact them before making it public unless display rights are confirmed.
+- Evidence files showing Twelve Data prices were removed from the working tree and are gitignored. They remain in earlier commits (`1b7e1f8`, `5592653`) unless history is rewritten.
 
 ## Deployment
 - **Not deployed.** No Vercel or Netlify CLI or login exists on the development machine. `vercel.json` builds the Simulation-only demo (`npm run build:demo`, output `dist/demo`) with a strict Content-Security-Policy. That build was verified locally under the same CSP on a non-localhost hostname: no `/api` requests, no CSP violations, no page errors.
