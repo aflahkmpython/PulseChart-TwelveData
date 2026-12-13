@@ -154,7 +154,9 @@ See [docs/limitations.md](docs/limitations.md). In short:
 
 ## Repository and demo
 
-- Repository: `https://github.com/aflahkmpython/Pulsechart-12Data` (private at the time of writing).
+- Repository: https://github.com/aflahkmpython/PulseChart-TwelveData
+- Clone: `git clone https://github.com/aflahkmpython/PulseChart-TwelveData.git && cd PulseChart-TwelveData && npm install`
+- This public history is a sanitized copy of the private development repository: Local Live screenshots and logs showing Twelve Data prices were removed from every commit with `git filter-repo`. Their observations are summarized in [docs/data-provider.md](docs/data-provider.md).
 - Public demo: **not deployed yet.** A `vercel.json` for the Simulation-only static build is included, and the build was verified locally under its Content-Security-Policy; see [docs/limitations.md](docs/limitations.md#deployment).
 
 ## Demo guide (5 minutes)
