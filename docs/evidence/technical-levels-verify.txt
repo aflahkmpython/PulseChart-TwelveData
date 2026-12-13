@@ -1,0 +1,5 @@
+2026-12-13 local authorized loopback live check, headless Chromium via DevTools. No provider prices or screenshots saved.
+
+LIVE badge. S1, S2, R1 and R2 were all available in the sampled 1m view. The card warned that the current provisional candle was excluded. Showing levels changed overlay pixels; zoom changed them again; theme switching and Hide Levels each changed overlay pixels. Switching to 5m kept the LIVE badge and all four level fields available. Zero captured Runtime.exceptionThrown events. This is a browser smoke check, not a pixel-perfect label overlap proof.
+
+`npm run typecheck`: PASS. `npm test`: 115/115 PASS in 16 files. `npm run build`: PASS. `npm run size`: 52,233 B minified, 16,506 B gzip-9; optional <50,000 B target NOT MET. Zero runtime dependencies. Public display permission remains unverified; no deployment.

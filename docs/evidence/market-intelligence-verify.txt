@@ -1,0 +1,9 @@
+2026-12-13 local verification, Chrome DevTools headless Chromium against the existing authorized loopback relay. No price values or screenshots were saved in the repository.
+
+At 1440×900: LIVE badge, connected quality status, five indicator cards, four available timestamp-based return windows, four descriptive signals, volume N/A. Chart width 1100 px, inspector 340 px, no horizontal overflow. Theme changed dark to light while LIVE, card count, bias, returns availability and chart dimensions stayed the same. A later live sample remained LIVE. No Runtime.exceptionThrown event was recorded.
+
+At 412×915 mobile emulation: LIVE badge, chart width 412 px, no horizontal overflow, no Runtime.exceptionThrown event. A separate check opened the inspector bottom sheet: pressed=true, width 412 px, five indicator cards, no horizontal overflow. The inspector element itself did not report overflow; internal panel scrolling and physical touch were not measured.
+
+`bench/ui-verify.mjs` could not run because playwright-core was absent from this checkout. Direct Chrome DevTools was used instead. No public deployment was performed. The provider permission gate and missing volume semantics were preserved.
+
+Final commands: `npm run typecheck` PASS; `npm test` PASS 109/109 (100 existing + 9 new); `npm run build` PASS; `npm run size` 50,960 B minified, 16,182 B gzip-9, optional <50,000 B target NOT MET; `npm ls --omit=dev --all` empty.

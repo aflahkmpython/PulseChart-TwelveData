@@ -46,8 +46,9 @@ These are stated plainly. None is hidden by a PASS elsewhere.
 ## Volume and bundle size
 - Twelve Data supplies no volume for BTC/USD (see `docs/data-provider.md`), so the volume panel only shows its unavailable state with live data. The coloured histogram is covered by unit tests with candles that have volume, not by live data.
 - After adding the tooltip and volume panel, `pulsechart.min.js` is about 50.9 KB, over the optional 50,000 B target. Removing about 0.66 KB of ES2022 class-field declarations would need a class-semantics change across the library (`useDefineForClassFields: false`). That was judged not worth the correctness risk.
+- The support/resistance overlay raises the library artifact to 52,233 B minified. This optional target remains unmet; the level calculation itself stays in the application.
 
 ## Scope
 - **No Flutter implementation exists.** Only portable contracts exist: explicit types, pure math, platform-neutral geometry, and injected clocks and transports (see `docs/architecture.md`).
-- Timeframes are limited to 1m, 5m, 15m and 1h. There are no indicators, drawing tools or multiple panes, by design (`docs/research.md`, Rejected scope).
+- Timeframes are limited to 1m, 5m, 15m and 1h. The application Overview now has bounded technical indicators; the reusable chart library has no indicator engine, drawing tools or multiple panes.
 - Only one symbol per chart instance. Multiple symbols need multiple instances; the relay's shared socket multiplexes symbols server-side.

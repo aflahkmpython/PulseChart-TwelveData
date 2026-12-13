@@ -1,0 +1,9 @@
+# Estimated technical levels
+
+The application calculates levels in pure TypeScript (`demo/technical-levels.ts`) from chronological canonical candles, aggregated to the selected chart timeframe. The reusable Canvas chart only renders supplied level prices; it does not decide where support or resistance exists.
+
+The default window is the latest 120 finalized candles and the default confirmation is two bars on each side. A pivot high has a strictly greater high than both preceding and both following bars; a pivot low has a strictly lower low. The two later bars must be finalized, so the current provisional candle cannot confirm a pivot. A missing interval, invalid bar or partial aggregate in the window withholds levels. Flat windows and insufficient history return null.
+
+Pivot prices within the larger of 0.1% of current price and 1% of the observed high–low range are clustered by a running mean. Unique low clusters below current price are sorted descending as S1 and S2; high clusters above current price are sorted ascending as R1 and R2. Distance is `level − current price` in price units and refreshes with current price even when pivot levels are cached. The recent high and low are extrema of the finalized lookback window.
+
+The overlay draws clipped dashed lines using the visible candle price scale; it does not expand that scale or change the viewport. Labels near one another or the current-price marker are suppressed to prevent overlap. Panning, zooming, resizing and theme changes redraw the existing levels. A new finalized bar, correction or timeframe change recalculates them. The versioned Agent Data snapshot adds optional `technicalLevels` metadata, nulls for unavailable levels, method, timeframe, window and warnings. These are descriptive estimates, not recommendations.

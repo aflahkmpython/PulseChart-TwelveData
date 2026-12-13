@@ -43,6 +43,7 @@ export class PulseChart {
   private volumeVisible=true;
   private readonly visibleCandles:number;
   private hoverPriceScale:PriceScale|undefined;
+  private technicalLevels:readonly {name:"S1"|"S2"|"R1"|"R2";price:number}[]=[];
   private stats:RenderStats={visibleCandles:0,displayCandles:0,unknownVolume:0};
   constructor(private readonly container:HTMLElement,options:ChartOptions={}){
     this.store=new SeriesStore(options.maxCandles);
@@ -66,8 +67,9 @@ export class PulseChart {
   }
   private latest():number|undefined{return this.store.last(this.state.snapshot.symbol,"1m")?.t;}
   private refreshBounds():void{const symbol=this.state.snapshot.symbol,first=this.store.first(symbol,"1m"),last=this.store.last(symbol,"1m");this.state.setBounds(first&&last?{from:first.t,to:last.t+timeframeMs["1m"]}:undefined);}
-  private model(includeCandles:boolean):RenderModel{const s=this.state.snapshot;const candles=includeCandles?this.store.visible(s.symbol,s.timeframe,s.range.from,s.range.to):[];const model:RenderModel={symbol:s.symbol,volume:this.volumeVisible,candles,range:s.range,timeframe:s.timeframe,width:s.width,height:this.height,dpr:this.dpr};if(this.hover)model.crosshair=this.hover;if(this.selectionDraft??this.selection)model.selection={...(this.selectionDraft??this.selection)!};if(this.integrityVisible){model.integrity={gaps:this.healthCache.gaps,corrections:this.healthCache.events.filter(e=>e.kind==="correction"&&e.from!==undefined).map(e=>e.from!)};}return model;}
-  private render(base:boolean,overlay:boolean):void{if(this.destroyed)return;const model=this.model(base);if(base){const plot=chartPlot(model.width,model.height,this.volumeVisible);this.hoverPriceScale=plot.height>0?new PriceScale(PriceScale.auto(model.candles),plot.top,plot.height):undefined;this.stats=this.renderer.renderBase(model);}if(overlay)this.renderer.renderOverlay(model);}
+  private model(includeCandles:boolean):RenderModel{const s=this.state.snapshot;const candles=includeCandles?this.store.visible(s.symbol,s.timeframe,s.range.from,s.range.to):[];const model:RenderModel={symbol:s.symbol,volume:this.volumeVisible,candles,range:s.range,timeframe:s.timeframe,width:s.width,height:this.height,dpr:this.dpr};if(this.hover)model.crosshair=this.hover;if(this.selectionDraft??this.selection)model.selection={...(this.selectionDraft??this.selection)!};if(this.integrityVisible){model.integrity={gaps:this.healthCache.gaps,corrections:this.healthCache.events.filter(e=>e.kind==="correction"&&e.from!==undefined).map(e=>e.from!)};}if(this.technicalLevels.length){model.levels=this.technicalLevels;if(this.hoverPriceScale)model.priceRange=this.hoverPriceScale.range;const latest=this.store.last(s.symbol,s.timeframe);if(latest)model.latestPrice=latest.c;}return model;}
+  setTechnicalLevels(levels:readonly {name:"S1"|"S2"|"R1"|"R2";price:number}[]):void{if(this.destroyed)return;if(levels.some(x=>!Number.isFinite(x.price)||x.price<=0))throw new TypeError("level price");this.technicalLevels=levels.map(x=>({...x}));this.invalidate(false,true);}
+  private render(base:boolean,overlay:boolean):void{if(this.destroyed)return;const model=this.model(base);if(base){const plot=chartPlot(model.width,model.height,this.volumeVisible);this.hoverPriceScale=plot.height>0?new PriceScale(PriceScale.auto(model.candles),plot.top,plot.height):undefined;this.stats=this.renderer.renderBase(model);}if(overlay){if(model.levels&&this.hoverPriceScale)model.priceRange=this.hoverPriceScale.range;this.renderer.renderOverlay(model);}}
   private emitViewport():void{const value=this.state.snapshot;for(const listener of this.listeners.viewport)listener(value);}
   private emitCrosshair(value:HoverInfo|null):void{for(const listener of this.listeners.crosshair)listener(value);}
   private emitIntegrity():void{this.healthCache=this.integrity.get();for(const listener of this.listeners.integrity)listener(this.getDataHealth());this.invalidate(false,true);}
@@ -87,6 +89,7 @@ export class PulseChart {
   getHistoryRange():{from:number;to:number}|null{const symbol=this.state.snapshot.symbol,first=this.store.first(symbol,"1m"),last=this.store.last(symbol,"1m");return first&&last?{from:first.t,to:last.t+timeframeMs["1m"]}:null;}
   /** Latest candle at the current timeframe (a copy), or null. */
   getLatestCandle():Candle|null{const v=this.state.snapshot;return this.store.last(v.symbol,v.timeframe)??null;}
+  getCanonicalCandles(from:number,to:number):readonly Candle[]{return this.store.visible(this.state.snapshot.symbol,"1m",from,to);}
   /** Candle starting exactly at `t` in the current timeframe (a copy), or null; never interpolated. */
   getCandle(t:number):Candle|null{const v=this.state.snapshot;return this.store.at(v.symbol,v.timeframe,t)??null;}
   /** Shows or hides the volume panel; the price plot takes the freed height. */

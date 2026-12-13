@@ -39,6 +39,7 @@ describe("PulseChart viewport and hover",()=>{
   vi.stubGlobal("requestAnimationFrame",vi.fn(()=>1));vi.stubGlobal("cancelAnimationFrame",vi.fn());vi.stubGlobal("ResizeObserver",undefined);vi.stubGlobal("document",{createElement:(kind:string)=>node(kind)});vi.stubGlobal("window",{devicePixelRatio:1});
   const host=node("section") as unknown as HTMLElement;Object.assign(host,{clientWidth:600,clientHeight:300});const chart=createChart(host,{symbol:"X",expectedSession:()=>true});
   chart.setHistory([candle(0),candle(60_000),candle(120_000)]);chart.setRangeSelection({from:0,to:180_000});
+  const originalView=chart.getViewport().range;chart.setTechnicalLevels([{name:"S1",price:9}]);expect(chart.getViewport().range).toEqual(originalView);chart.setTechnicalLevels([]);
   expect(chart.getRangeAnalytics(undefined,180_000)?.highestHigh).toBe(11);const ranges:unknown[]=[];const off=chart.onRangeChange(r=>ranges.push(r));
   chart.reconcileHistory([{...candle(60_000),h:15}]);expect(chart.getRangeAnalytics(undefined,180_000)?.highestHigh).toBe(15);expect(chart.getDataHealth().corrections).toBe(1);expect(chart.getDataHealth().events.find(e=>e.kind==="correction")).toMatchObject({source:"history",before:{h:11},after:{h:15}});
   const selection=chart.getRangeSelection()!;selection.from=60_000;expect(chart.getRangeSelection()?.from).toBe(0);

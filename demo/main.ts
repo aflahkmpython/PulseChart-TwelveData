@@ -1,4 +1,6 @@
-import { createChart, LocalRelayFeed, LiveChartController, timeframeMs, type PulseChart, type ChartColors, type Candle, type Timeframe, type FeedHealth, type DataHealth, type RangeAnalytics } from "../src/index";
+import { createChart, LocalRelayFeed, LiveChartController, timeframeMs, aggregateCandles, type PulseChart, type ChartColors, type Candle, type Timeframe, type FeedHealth, type DataHealth, type RangeAnalytics } from "../src/index";
+import { computeMarketIntelligence } from "./market-intelligence";
+import { calculateTechnicalLevels,type TechnicalLevels,type LevelName } from "./technical-levels";
 
 const $=<T extends HTMLElement>(selector:string):T=>{const el=document.querySelector<T>(selector);if(!el)throw new Error(`missing ${selector}`);return el;};
 const app=$("#app"),container=$("#chart"),chartMessage=$("#chart-message"),symbolNote=$("#symbol-note");
@@ -25,6 +27,10 @@ let chart:PulseChart|undefined,controller:LiveChartController|undefined,symbol="
 let retryTimer:number|undefined,ageTimer:number|undefined,health:FeedHealth|undefined,lastEventMs:number|null=null,lastReceived:number|null=null,historyLoaded=false;
 let hovered:Candle|null=null,hovering=false;
 let activeTab="overview";
+let levels:TechnicalLevels|null=null,levelsKey="",levelsVisible=false;
+$("#visualize-levels").addEventListener("click",()=>{levelsVisible=true;showLevelOverlay();});
+$("#hide-levels").addEventListener("click",()=>{levelsVisible=false;chart?.setTechnicalLevels([]);});
+function showLevelOverlay():void{if(!chart)return;chart.setTechnicalLevels(levelsVisible&&levels?(["S1","S2","R1","R2"] as LevelName[]).flatMap(name=>levels!.levels[name]===null?[]:[{name,price:levels!.levels[name]!}]):[]);}
 
 // ---- display formatting only; library values stay unrounded ----
 const price=(n:number)=>n.toLocaleString("en-US",n>=1?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumSignificantDigits:4});
@@ -127,9 +133,25 @@ function renderOhlc(k:Candle|null,isHover:boolean):void{
 function renderOverview():void{
   if(!chart){fill(overview,[["Market",symbol||null],["Connection",modeBadge.textContent]]);return;}
   const latest=chart.getLatestCandle(),view=chart.getViewport(),h=chart.getDataHealth();
+  const held=chart.getHistoryRange(),rows=held?chart.getCanonicalCandles(Math.max(held.from,held.to-1501*60_000),held.to):[];
+  const m=computeMarketIntelligence(rows),number=(n:number|null)=>n===null?null:price(n),percent=(n:number|null)=>n===null?null:`${signed(n*100)}%`;
+  const completed=rows.filter(c=>c.closed),key=`${view.timeframe}|${completed.at(-1)?.t}|${h.corrections}|${rows.length}`;
+  if(key!==levelsKey){const source=aggregateCandles(completed,"1m",view.timeframe).filter(c=>c.closed);levels=calculateTechnicalLevels(source,view.timeframe,m.latest??1);if(rows.at(-1)?.closed===false)levels={...levels,warnings:[...levels.warnings,"Current provisional candle excluded from pivots"]};levelsKey=key;showLevelOverlay();}
+  else if(levels&&m.latest!==null)levels={...levels,distances:{S1:levels.levels.S1===null?null:levels.levels.S1-m.latest,S2:levels.levels.S2===null?null:levels.levels.S2-m.latest,R1:levels.levels.R1===null?null:levels.levels.R1-m.latest,R2:levels.levels.R2===null?null:levels.levels.R2-m.latest}};
+  const cells:Cell[]=[["Method",levels?.method??null],["Lookback",levels?`${levels.lookbackBars} × ${view.timeframe}`:null]];
+  for(const name of ["S1","S2","R1","R2"] as const){const value=levels?.levels[name]??null,distance=levels?.distances[name]??null;cells.push([name,value===null?null:`${price(value)} · ${signed(distance!)} from price`,name.startsWith("S")?"good":"bad"]);}
+  fill($("#technical-levels"),cells);$("#level-warning").textContent=levels?.warnings.join(" · ")??"";
+  const bias=$("#market-bias");bias.textContent=`${m.bias.toUpperCase()} · ${m.alignment===null?"insufficient finalized data":`${Math.round(m.alignment*100)}% of applicable conditions aligned`} · descriptive technical classification, not a forecast or trading recommendation`;bias.className=`bias-card ${m.bias==="bullish"?"good":m.bias==="bearish"?"bad":""}`;
+  const cards=$("#indicator-cards");cards.replaceChildren();for(const [name,value,condition] of [["RSI 14",m.rsi14,m.rsi14===null?"Insufficient data":m.rsi14>=70?"Above 70":m.rsi14<=30?"Below 30":"Mid-range"],["EMA 20",m.ema20,m.ema20===null||m.latest===null?"Insufficient data":m.latest>=m.ema20?"Price above":"Price below"],["EMA 50",m.ema50,m.ema50===null||m.latest===null?"Insufficient data":m.latest>=m.ema50?"Price above":"Price below"],["SMA 20",m.sma20,m.sma20===null||m.latest===null?"Insufficient data":m.latest>=m.sma20?"Price above":"Price below"],["MACD",m.macd,m.macd===null||m.signal===null?"Insufficient data":m.macd>=m.signal?"Above signal":"Below signal"]] as const){const card=document.createElement("div"),title=document.createElement("small"),val=document.createElement("strong"),caption=document.createElement("span");title.textContent=name;val.textContent=value===null?"N/A":name==="RSI 14"?value.toFixed(1):name==="MACD"?value.toFixed(2):price(value);caption.textContent=condition;caption.className=condition.includes("above")||condition==="Above signal"?"good":condition.includes("below")||condition==="Below signal"?"bad":"";card.className="indicator-card";card.append(title,val,caption);cards.append(card);}
+  fill($("#market-performance"),[["5 minutes",percent(m.returns["5m"])],["15 minutes",percent(m.returns["15m"])],["1 hour",percent(m.returns["1h"])],["24 hours",percent(m.returns["24h"])]]);
+  items($("#market-signals"),m.conditions.length?m.conditions:["Insufficient finalized history for technical signals"]);
+  fill($("#market-levels"),[["Observed high",number(m.recentHigh)],["Observed low",number(m.recentLow)],["Price position",m.position===null?null:`${Math.round(m.position*100)}% of observed range`],["Realized volatility / 1m",m.volatility===null?null:`${(m.volatility*100).toFixed(3)}%`]]);
+  fill($("#market-quality"),[["Coverage",h.coveragePercent===null?null:`${h.coveragePercent.toFixed(2)}%`],["Missing intervals",String(h.gaps.filter(g=>g.state==="missing").length)],["Historical candles",String(chart.getCandleCount("1m"))],["Latest event age",lastReceived===null?null:ago(lastReceived)],["Connection",h.connection],["Current price",m.provisional?"provisional":"finalized"],["Volume",m.volumeAvailable?"available":"N/A · provider did not supply"]]);
   fill(overview,[
     ["Market",symbol],
     ["Latest price",latest?price(latest.c):null],
+    ["Change vs previous 1m close",m.change===null?null:`${signed(m.change)} (${percent(m.changePercent)})`],
+    ["Price status",m.provisional?"provisional":"finalized"],
     ["Volume",latest?latest.v===null?"N/A (not supplied)":latest.v.toLocaleString("en-US"):null],
     ["Timeframe",view.timeframe],
     ["Connection",health?.status??h.connection,health?.status==="connected"?"good":health?.status==="connecting"?undefined:"warn"],
@@ -177,7 +199,7 @@ function showRange(a:RangeAnalytics|null):void{
   items(rangeWarnings,a.warnings);
 }
 // ---- agent-readable export: always labelled as provider data, never as simulated ----
-const snapshot=()=>chart?.exportSnapshot({source:"Twelve Data via PulseChart relay",simulated:false})??null;
+const snapshot=()=>{const base=chart?.exportSnapshot({source:"Twelve Data via PulseChart relay",simulated:false})??null;return base?{...base,technicalLevels:levels?{estimated:true,method:levels.method,timeframe:levels.timeframe,lookbackBars:levels.lookbackBars,support:[levels.levels.S1,levels.levels.S2],resistance:[levels.levels.R1,levels.levels.R2],recentHigh:levels.recentHigh,recentLow:levels.recentLow,warnings:levels.warnings}:null}:null;};
 function renderAgent():void{
   const value=snapshot();
   if(!value){fill(agentMeta,[["Schema version",null],["Data source","Twelve Data via PulseChart relay"]]);agentWarnings.replaceChildren();agentJson.textContent="Select a range to generate a snapshot.";return;}

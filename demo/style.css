@@ -46,6 +46,9 @@ body{font:13px/1.4 var(--font);background:var(--bg);color:var(--text);-webkit-fo
 .price{font-family:var(--mono);font-size:14px;font-weight:600}
 .change{font-family:var(--mono);font-size:12px}
 .change.up{color:var(--up)}.change.down{color:var(--down)}
+.bias-card{border:1px solid var(--border);background:var(--bg-2);border-radius:var(--r);padding:9px;margin:7px 0;font-weight:600;font-size:12px}.bias-card.good{color:var(--up)}.bias-card.bad{color:var(--down)}
+.indicator-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.indicator-card{display:flex;flex-direction:column;gap:2px;border:1px solid var(--border);border-radius:var(--r);padding:7px;background:var(--bg-2);min-width:0}.indicator-card small{color:var(--text-2)}.indicator-card strong{font:600 14px var(--mono);font-variant-numeric:tabular-nums}.indicator-card span{font-size:11px;color:var(--text-2)}.indicator-card .good{color:var(--up)}.indicator-card .bad{color:var(--down)}#panel-overview h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);margin:13px 0 5px}.signals{padding-left:17px;margin:5px 0;color:var(--text-2)}.signals li{margin:3px 0}
+.level-card{border:1px solid var(--border);border-radius:var(--r);padding:8px;background:var(--bg-2)}.level-card .row-actions{display:flex;gap:5px;flex-wrap:wrap}.level-card button{border:1px solid var(--border)}.level-card .note{margin:4px 0;color:var(--text-2);font-size:11px}
 .sep{width:1px;height:22px;background:var(--border);flex:none}
 .spacer{flex:1 1 0;min-width:4px}
 .seg,.tools{display:flex;align-items:center;gap:2px;flex:none}
