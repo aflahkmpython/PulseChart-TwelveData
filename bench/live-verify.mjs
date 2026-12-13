@@ -60,7 +60,7 @@ try {
   log("  startup history:", await depth(), "| integrity:", await stats(page).then(s => s["Finalized / expected"]));
   // Pan back towards the oldest candle until an older page is merged.
   const chartBox = await page.locator("#chart").boundingBox(); const held0 = (await depth()).held1m; const lastEvent0 = (await stats(page))["Last event"];
-  for (let i = 0; i < 40 && (await depth()).held1m === held0; i++) { await page.mouse.move(chartBox.x + 100, chartBox.y + 150); await page.mouse.down(); await page.mouse.move(chartBox.x + chartBox.width - 100, chartBox.y + 150, { steps: 6 }); await page.mouse.up(); await sleep(250); }
+  for (let i = 0; i < 40 && (await depth()).held1m < held0 + 1000; i++) { await page.mouse.move(chartBox.x + 100, chartBox.y + 150); await page.mouse.down(); await page.mouse.move(chartBox.x + chartBox.width - 100, chartBox.y + 150, { steps: 6 }); await page.mouse.up(); await sleep(250); }
   await sleep(2000); log("  after panning back:", await depth());
   await page.waitForFunction(e => { const d = [...document.querySelectorAll("#integrity-summary > div")].find(x => x.querySelector("dt").textContent === "Last event"); return d && d.querySelector("dd").textContent !== e; }, lastEvent0, { timeout: 90_000 }).then(() => log("  live ticks kept arriving while panned back: true")).catch(() => log("  live ticks kept arriving while panned back: false (no new event in 90 s)"));
   log("  integrity after paging:", await stats(page).then(s => ({ finalizedExpected: s["Finalized / expected"], coverage: s["Coverage"], missing: s["Missing gaps"], corrections: s["Corrections"] })));
@@ -73,6 +73,7 @@ try {
   await page.mouse.move(box.x + box.width * 0.4, box.y + 150); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.8, box.y + 150, { steps: 8 }); await page.mouse.up();
   const r0 = await rangeStats(page);
   log("  range:", { candles: r0["Candles"], coverage: r0["Coverage"], status: r0["Status"], returnShown: r0["Return"] !== "unavailable", volume: r0["Volume"] }, "| warnings:", await page.locator("#range-warnings li").count());
+  await page.click("#tab-agent");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#json-download")]);
   const file = `${out}/live-range-export.json`; await download.saveAs(file); const snap = JSON.parse(fs.readFileSync(file, "utf8")); scan("export", JSON.stringify(snap));
   log("  export: schemaVersion", snap.schemaVersion, "| source", snap.source, "| simulated", snap.simulated, "| keys", Object.keys(snap).length);

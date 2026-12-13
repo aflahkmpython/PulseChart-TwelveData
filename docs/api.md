@@ -37,6 +37,9 @@ Validation: values must be finite, timestamps safe and aligned, `l ≤ min(o,c)`
 | `reconcileHistory(candles)` | Applies authoritative closed candles, for example after a backfill. A change to an already-closed candle is recorded as a historical correction, with before and after values. |
 | `mergeHistory(candles)` | Merges older or missing **closed** candles, for example a page loaded while panning back. It does not move the viewport or end an in-progress reconnect backfill. Overlapping candles that differ count as corrections, and intervals not supplied stay missing. |
 | `getHistoryRange()` | Half-open UTC span of the 1m history held, or `null`. |
+| `getLatestCandle()` / `getCandle(t)` | Latest candle, or the candle starting exactly at `t`, at the current timeframe (copies). Returns `null` when absent and never interpolates. |
+| `setVolumeVisible(visible)` / `isVolumeVisible()` | Shows or hides the volume panel under the price plot; when hidden, the price plot takes the height. The panel shares the plot's time scale, so pan, zoom, resize and timeframe changes stay aligned. It shows up/down bars at 45 % opacity with the visible maximum as its scale. When no visible candle has volume it reads "Volume unavailable from data provider"; null is never drawn as zero. |
+| `setColors(partial)` | Changes `ChartColors` (including `strong`, used for tooltip and axis-label text) at runtime, for example on a theme switch. Data, viewport, selection and timeframe are unchanged. |
 | `getCandleCount(tf?)` | Candles held at a timeframe, derived from the canonical 1m series. |
 | `setTimeframe(tf)` | Re-aggregates from canonical 1m data and keeps the time anchor. |
 | `resize(width?, height?, dpr?)` | Defaults to the container size and `devicePixelRatio`; normally automatic through `ResizeObserver`. |
@@ -109,6 +112,22 @@ Snapshot example (verbatim from `docs/evidence/phase5-range-export.json`, a Simu
   ]
 }
 ```
+
+## Crosshair inspection
+
+Moving the pointer, or a single-finger touch, inspects the interval under it. Only the overlay canvas is redrawn.
+- **Vertical line:** at the centre of the hovered interval of the active timeframe. It never snaps to a neighbouring candle, so a missing interval reads "No candle in this interval".
+- **Horizontal line:** at the pointer's price.
+- **Axis labels:** price and time labels on the axes.
+- **Tooltip:** a floating box placed with `tooltipBox`. It sits right of and below the pointer, flips left or up at the edges and stays inside the chart. It shows:
+  - UTC time, symbol and timeframe
+  - O/H/L/C
+  - change (`close − open`) and percent change (relative to open)
+  - volume, or `N/A`
+  - provisional or final status
+  - "history revised" when a historical correction was recorded for that candle
+
+The `crosshair` event's `HoverInfo` carries `{ t, price, candle, corrected }`. The pure helpers `chartPlot(w, h, volume?)`, `volumePanel(w, h)`, `candleChange(candle)` and `tooltipBox(x, y, w, h, bounds)` are exported for other renderers.
 
 ## Events
 

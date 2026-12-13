@@ -1,0 +1,42 @@
+Terminal UI + crosshair/volume verification, 2026-12-13. macOS, Node v24.14.1, Chromium 143 via playwright-core 1.57 (scratch install).
+Command: TWELVE_DATA_API_KEY=… TWELVE_DATA_ALLOWED_SYMBOL=BTC/USD node bench/ui-verify.mjs <outdir>   (after npm run build; live relay on 127.0.0.1)
+States and counts only; no prices. Screenshots were kept outside the repository because they show Twelve Data prices.
+
+desktop 1440x900: live; toolbar symbol BTC/USD | price shown: true | change shown: true
+  layout: {"pageScrolls":false,"toolbarH":48,"chart":[1100,793],"chartShareOfViewport":0.67,"inspectorW":340,"statusbarH":28}
+  theme default: light | canvas background: rgb(255,255,255)
+  overview keys: ["Market","Latest price","Volume","Timeframe","Connection","Latest event","Last update","Candles (1m)","View"] | connection: connected | candles 1m: 1,498
+  crosshair: indicator active true | OHLC flag: hovered | volume field: N/A
+  crosshair cleared: indicator active false | OHLC flag: latest
+  tooltip near pointer: right side ink true | left side ink false
+  tooltip near right edge flips left: ink left of pointer true | ink right of pointer false
+  volume toggle: hidden pressed= false | restored pressed= true | overview volume: N/A (not supplied)
+  pointer left chart: tooltip ink false
+  range tab: {"keys":["Range (UTC)","Start","End","Duration","Candles","Coverage","Status","Return","Change","Max drawdown","Realized volatility / 1m","Highest high","Lowest low","Volume"],"candles":"67 / 67","duration":"1h 7m","status":"complete","volume":"unavailable","warnings":1}
+  integrity overlay: toolbar pressed true | panel checked true
+  toolbar toggle off -> panel checked false
+  integrity: {"coverage":"99.93%","finalizedExpected":"1498 / 1499","missing":"1","reconnects":"0"}
+  agent tab: {"schema":"1","source":"Twelve Data via PulseChart relay","simulated":"false","calculatedAt":true,"previewSchema":1,"previewKeys":20}
+  download: schemaVersion 1 simulated false | equals preview keys: true
+  ArrowRight from Agent Data selects: tab-overview
+  theme -> dark: dark | canvas background: rgb(14,19,32) | viewport/selection/candles/badge/streams preserved: true
+  theme persisted across reload: dark
+  inspector collapse: visible false chart width 1440 | expand: visible true chart width 1100
+  pan back: held before 1498 after 2999 | History 2999 × 1m from … | 1m · 150 candles · historical view
+  desktop errors: 0 []
+  after context close, streams: 0
+tablet 1024x768: live; toolbar symbol BTC/USD | price shown: true | change shown: true
+  layout: {"pageScrolls":false,"chart":[1024,661],"inspectorOpen":false,"toolbarScrollable":false}
+  inspector opened as overlay: true width 340 | chart width unchanged: true
+  tablet errors: 0
+phone Pixel 7: live; toolbar symbol BTC/USD | price shown: true | change shown: true
+  layout: {"viewport":[412,839],"pageScrolls":false,"chart":[412,736],"chartFullWidth":true,"inspectorOpen":false,"toolbarScrollable":true}
+  touch pan changed view: true
+  pinch zoom candles: 150 -> 54
+  touch inspection: OHLC flag hovered | indicator active true
+  touch released: OHLC flag latest · provisional
+  bottom sheet: visible true anchored bottom true height 359 of 839
+  touch range selection: {"candles":"30 / 30","status":"complete"}
+  phone errors: 0
+  after navigating away, diagnostics: {"streams":0,"pendingHistory":0,"cachedHistory":2,"socketState":"idle","symbols":0,"connections":0}
+credential occurrences in browser requests/responses: 0

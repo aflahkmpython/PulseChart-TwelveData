@@ -179,3 +179,74 @@ Scope: the demo is now a live-only app served by one Node web service (Render Bl
 - **Render proxy behaviour for SSE:** NOT RUN.
 - **Public display of Twelve Data prices:** BLOCKED. There is no written authorization, and the gate defaults closed.
 - **Firefox, Safari and physical mobile devices:** NOT RUN.
+
+## Terminal UI redesign (2026-12-13, uncommitted)
+
+Scope:
+- `demo/` was rebuilt as a full-viewport terminal: toolbar, chart with OHLC strip, a Market Inspector with Overview, Integrity, Range and Agent Data tabs, and a status bar.
+- Light (default) and dark themes are driven by CSS custom properties.
+- Responsive layout: desktop sidebar, tablet overlay, phone bottom sheet.
+- Library additions are limited to `setColors`, `getLatestCandle` and `getCandle`. All UI code lives in `demo/`.
+
+| Check | Command | Result |
+|---|---|---|
+| Strict typecheck | `npm run typecheck` | PASS |
+| Tests | `npm test` | 85/85 in 13 files |
+| Builds | `npm run build` | PASS |
+| Library size | `npm run size` | `pulsechart.min.js` 48,765 B (15,265 gzip-9), under the 50,000 B target; `npm ls --omit=dev` empty |
+| UI verification | `node bench/ui-verify.mjs <out>` | `docs/evidence/terminal-ui-verify.txt` |
+| Live regression on the new UI | `node bench/live-verify.mjs <out>` | Covered below; log kept outside the repo, with the same price-free format as `docs/evidence/live-only-verify.txt` |
+
+**Desktop 1440×900**
+- No page scroll; the chart is 1100×793 (67 % of the viewport) and the inspector 340 px.
+- Light by default, with a white canvas. Dark gives an `rgb(14,19,32)` canvas. Viewport, selection, candles, badge and stream count were identical before and after the switch, and the theme persisted across reload.
+- The crosshair lights the Inspect indicator, the OHLC strip switches between hovered and latest candles, and volume shows `N/A`.
+- Range tab: 14 metrics, 67/67, `complete`, volume unavailable plus 1 warning.
+- Integrity overlay: the toolbar button and the panel switch stay in sync.
+- Agent tab: schema 1, source Twelve Data via PulseChart relay, `simulated: false`. The download matches the preview. Tabs work from the keyboard.
+- Collapsing the inspector widens the chart from 1100 to 1440 px.
+- Panning back loaded 1,500 → 3,000 one-minute candles.
+
+**Tablet and phone**
+- Tablet 1024×768 (touch): the inspector opens as an overlay without resizing the chart.
+- Phone (Pixel 7 emulation): the chart is full width (412 px), the toolbar scrolls horizontally, touch pan works, pinch zooms 150 → 54 candles, and touch range selection gives 30/30. The inspector is a bottom sheet anchored at the bottom.
+
+**Cleanup, errors, credentials**
+- Streams return to 0 after the context closes or the page navigates away.
+- 0 page errors and 0 console errors at every size.
+- 0 credential occurrences.
+
+**Live regression on the new UI**
+- Startup: 1,500 held, 150 visible. 15m and 1h coverage loaded pages (6,500, then 11,499 held).
+- Range and export worked, the fifth stream got 503, and the outage gave RECONNECTING then LIVE with reconnects 1.
+- Cleanup returned to 0 streams, with 0 page errors.
+- *Partial:* the backfilling state was again not sampled, and one outage minute stays missing.
+
+**Not run**
+- Physical phones and tablets, Firefox and Safari.
+- Screen-reader testing.
+- Render deployment.
+
+## Crosshair inspection and volume panel (2026-12-13, uncommitted)
+
+**Implementation**
+- Pure geometry in `src/core/geometry.ts` (`chartPlot` with volume, `volumePanel`, `candleChange`, `tooltipBox`).
+- Tooltip and axis labels in the `renderOverlay` function of `src/browser/canvas-renderer.ts`; the volume panel in its `renderBase` function.
+- `setVolumeVisible` and `isVolumeVisible` in `src/browser/chart.ts`.
+- The `#volume-toggle` button in the demo.
+
+**Volume availability**
+- Twelve Data BTC/USD `time_series` has no volume field (`meta.type` "Digital Currency").
+- 0 of 43 live events in 45 s carried `day_volume`.
+- Volume therefore stays `null`; the UI shows N/A and "Volume unavailable from data provider". Nothing is substituted.
+
+**Commands and outcomes**
+
+| Check | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | |
+| `npm test` | PASS, 100/100 in 14 files | Includes 15 new tests in `tests/crosshair-volume.test.ts`. They cover: crosshair bucket timestamp; tooltip flip and clamp; missing candle; change and %; negative formatting; actual vs unavailable volume; 5m aggregation; `dayVolume` dedup; pan alignment of bars and bodies; correction flag; overlay-only invalidation; theme `setColors`; volume hide; touch inspection; clear on leave; destroy. |
+| `npm run build` | PASS | |
+| `npm run size` | `pulsechart.min.js` 50,872 B (16,159 B gzip-9) | The optional < 50,000 B target is **NOT MET**; see `docs/limitations.md`. |
+| `node bench/ui-verify.mjs` | PASS | Local live relay, Chromium 143. Tooltip appears right of the pointer and flips left at the right edge. Volume toggle aria state syncs. Leaving the chart clears the crosshair. Touch inspection works. 0 page errors on desktop, tablet and phone; 0 credential occurrences. Log: `docs/evidence/terminal-ui-verify.txt`; screenshots kept outside the repo because they show prices. |
+| `node bench/live-verify.mjs` | PASS, with the known partial | No regression. Startup 1,500/150; paging to 3,001; 1h; range; export `simulated:false`; cache; per-IP 503; outage, reconnect and correction; cleanup to 0 streams. Still partial: the backfilling state was not sampled, and the outage minute remained missing because the provider did not supply it. |

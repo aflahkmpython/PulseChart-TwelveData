@@ -8,7 +8,7 @@ export { SeriesStore, validateCandle } from "./core/series-store";
 export { TimeScale, PriceScale, timeframeMs } from "./core/scales";
 export { ChartState } from "./core/state";
 export { detectGaps, transitionGap } from "./core/gaps";
-export { candleGeometry, gapOverlays, crosshair } from "./core/geometry";
+export { candleGeometry, gapOverlays, crosshair, chartPlot, volumePanel, candleChange, tooltipBox } from "./core/geometry";
 export { aggregateCandles } from "./core/timeframe";
 export { analyzeRange,exportAnalytics } from "./core/analytics";
 export type { RangeAnalytics,AnalyticalSnapshot } from "./core/analytics";

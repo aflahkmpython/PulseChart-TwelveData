@@ -62,3 +62,17 @@ BTC/USD is treated as a **continuous 24/7 market**: every 1m interval is expecte
   - Each older page is one request: 1,500 candles when panning, 5,000 when filling a coarse timeframe.
   - The relay caps a window at 5,000 minutes, which matches the provider's per-request row limit, and paces requests at or below `min(480, TWELVE_DATA_REST_CREDITS_PER_MINUTE)` per minute.
 - **No fabrication:** minutes the provider omits stay missing in the Integrity Lens. Nothing is interpolated or forward-filled.
+
+## Volume availability for BTC/USD (checked 2026-12-13)
+- **REST:** a raw `time_series` response (`symbol=BTC/USD`, `interval=1min`) has `meta.type = "Digital Currency"`, and its rows contain only `datetime, open, high, low, close`. There is **no `volume` field**. Through the relay, 1,500 of 1,500 historical candles had `v: null`.
+- **WebSocket:** over 45 s, 43 price events arrived, and **none carried `day_volume`**.
+- **Consequence:** PulseChart keeps volume `null` end to end.
+  - The volume panel says "Volume unavailable from data provider".
+  - Tooltips and the OHLC strip show `N/A`.
+  - Range analytics report volume as unavailable, with a warning.
+- **Never substituted:** volume is never replaced by zero, by tick counts or by another source.
+- **If a symbol does supply volume:**
+  - History volume is kept as given.
+  - Live volume is derived only from monotone `day_volume` differences within a bucket, with exact duplicates ignored.
+  - Timeframe aggregation sums volume only when every minute has it.
+  - Authoritative history replaces provisional live values.

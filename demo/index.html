@@ -18,6 +18,7 @@
   <symbol id="i-lens" viewBox="0 0 16 16"><path d="M2 13h12M3 10l3-4 3 2 4-5"/><path d="M10 9.5h3v3.5h-3z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
   <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 16 16"><path d="M3 13V9M6.5 13V5M10 13V7.5M13.5 13V3.5"/></symbol>
   <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M10 3v10"/></symbol>
 </svg>
 
@@ -47,6 +48,7 @@
     <div class="tools" role="group" aria-label="Analysis">
       <span id="inspect-indicator" class="indicator" title="Crosshair inspection: hover or touch the chart"><svg aria-hidden="true"><use href="#i-cross"/></svg><span>Inspect</span></span>
       <button id="range-tool" aria-pressed="false" title="Select a time range (Esc cancels)"><svg><use href="#i-range"/></svg><span>Range</span></button>
+      <button id="volume-toggle" aria-pressed="true" title="Show or hide the volume panel"><svg><use href="#i-volume"/></svg><span>Volume</span></button>
       <button id="integrity-toggle" aria-pressed="false" title="Show gaps, backfills and corrections on the chart"><svg><use href="#i-lens"/></svg><span>Integrity</span></button>
     </div>
     <div class="spacer"></div>

@@ -25,7 +25,22 @@ export function displayCandles(candles:readonly Candle[],intervalMs:number,pixel
   return out;
 }
 
-export function chartPlot(width:number,height:number):PlotArea{
-  const axisWidth=72,timeHeight=26,volumeHeight=Math.max(40,Math.floor(height*.2));
-  return{left:8,top:10,width:Math.max(0,width-axisWidth-16),height:Math.max(0,height-timeHeight-volumeHeight-22)};
+/** Price plot. With `volume` (default) a volume panel sits between the plot and the 26 px time axis. */
+export function chartPlot(width:number,height:number,volume=true):PlotArea{
+  const volumeHeight=volume?Math.max(40,Math.floor(height*.2))+22:10;
+  return{left:8,top:10,width:Math.max(0,width-88),height:Math.max(0,height-26-volumeHeight)};
+}
+/** Volume panel beneath the price plot; it shares the plot's horizontal extent, so bars align with candles. */
+export function volumePanel(width:number,height:number):PlotArea{const plot=chartPlot(width,height);const top=plot.top+plot.height+12;return{left:plot.left,top,width:plot.width,height:Math.max(0,height-32-top)};}
+/** Close minus open, and that change as a percentage of the open (null when the open is 0). */
+export function candleChange(candle:Candle):{change:number;percent:number|null}{const change=candle.c-candle.o;return{change,percent:candle.o?change/candle.o*100:null};}
+/**
+ * Places a w×h box near the pointer: right of and below it by default, flipped left or above when it would cross the
+ * bounds, then clamped inside them. Keeps the hovered candle under the pointer visible.
+ */
+export function tooltipBox(x:number,y:number,w:number,h:number,bounds:PlotArea,gap=14):{x:number;y:number}{
+  const right=bounds.left+bounds.width,bottom=bounds.top+bounds.height;
+  let left=x+gap>right-w?x-gap-w:x+gap,top=y+gap>bottom-h?y-gap-h:y+gap;
+  left=Math.max(bounds.left,Math.min(left,right-w));top=Math.max(bounds.top,Math.min(top,bottom-h));
+  return{x:left,y:top};
 }

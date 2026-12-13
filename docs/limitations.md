@@ -43,6 +43,10 @@ These are stated plainly. None is hidden by a PASS elsewhere.
 - An empty page is taken as the start of the provider's data, and paging stops. A provider outage that returns an empty window would also stop paging until reload.
 - Retention is bounded at 50,000 one-minute candles per series (`maxCandles`). Once the store is full, candles older than the oldest retained one are rejected rather than evicting recent data.
 
+## Volume and bundle size
+- Twelve Data supplies no volume for BTC/USD (see `docs/data-provider.md`), so the volume panel only shows its unavailable state with live data. The coloured histogram is covered by unit tests with candles that have volume, not by live data.
+- After adding the tooltip and volume panel, `pulsechart.min.js` is about 50.9 KB, over the optional 50,000 B target. Removing about 0.66 KB of ES2022 class-field declarations would need a class-semantics change across the library (`useDefineForClassFields: false`). That was judged not worth the correctness risk.
+
 ## Scope
 - **No Flutter implementation exists.** Only portable contracts exist: explicit types, pure math, platform-neutral geometry, and injected clocks and transports (see `docs/architecture.md`).
 - Timeframes are limited to 1m, 5m, 15m and 1h. There are no indicators, drawing tools or multiple panes, by design (`docs/research.md`, Rejected scope).

@@ -24,7 +24,8 @@ The [challenge](docs/CHALLENGE.md) asks for a charting library with no Chart.js,
 - Candlesticks with volume, auto-scaled price axis, UTC time axis and a last-price line.
 - Dense data is grouped so OHLC extremes are preserved; only the visible geometry is drawn.
 - Pan (drag), cursor-anchored zoom (wheel/buttons), pinch zoom and touch pan.
-- Crosshair inspection (OHLCV, provisional flag, "no candle in this interval").
+- Crosshair inspection: dashed lines snapped to the hovered interval, price and time axis labels, and a floating tooltip (UTC time, symbol, timeframe, OHLC, close−open change and %, volume or N/A, provisional/final, correction flag) that flips at the edges. It works by mouse and touch and redraws only the overlay.
+- Volume panel on the same time scale, with up/down bars at reduced opacity and a scale label. It can be toggled, and it shows an explicit unavailable state when the provider sends no volume (as for BTC/USD on Twelve Data).
 - 1m / 5m / 15m / 1h timeframes aggregated from canonical 1m data, keeping the viewport anchor.
 - Live updates: provisional candle revisions, bucket finalization, deduplication, out-of-order and late-tick handling, and authoritative history reconciliation.
 - Reconnects with bounded backoff and jitter, plus backfill. Feed disconnection is reported separately from confirmed missing intervals.
@@ -159,10 +160,10 @@ Bundle sizes:
 
 | Bundle | Raw | gzip-9 |
 |---|---|---|
-| `pulsechart.min.js` | 48,489 B | 15,197 B |
-| `pulsechart.js` (unminified) | 63,664 B | 17,624 B |
+| `pulsechart.min.js` | 50,872 B | 16,159 B |
+| `pulsechart.js` (unminified) | 67,080 B | 18,817 B |
 
-The project target is a minified bundle under 50,000 B.
+The project target is a minified bundle under 50,000 B. It is currently **missed by about 0.9 KB** after the crosshair tooltip and volume panel; see [limitations](docs/limitations.md#volume-and-bundle-size).
 
 ## Architecture
 
@@ -197,12 +198,31 @@ See [docs/limitations.md](docs/limitations.md). In short:
 - This public history is a sanitized copy of the private development repository: Local Live screenshots and logs showing Twelve Data prices were removed from every commit with `git filter-repo`. Their observations are summarized in [docs/data-provider.md](docs/data-provider.md).
 - Deployment: **not deployed yet.** A Render Blueprint (`render.yaml`) is included; see [Deploy on Render](#deploy-on-render).
 
+## The app (terminal UI)
+
+`demo/` is a full-viewport terminal built with vanilla TypeScript and CSS, separate from the library. It has a compact toolbar, the Canvas chart with an OHLC strip, a right-hand **Market Inspector**, and a status bar.
+
+- **Toolbar:** the symbol from the relay's allow-list and the latest price, with its change against the previous candle's close (omitted if that interval is missing). Also timeframes, zoom, reset, Go Live, the crosshair indicator, range selection, the Integrity overlay, connection status, the light/dark theme and the inspector toggle.
+- **Inspector tabs:**
+  - Overview: market, price, timeframe, connection, latest event, last update and candle counts.
+  - Integrity: the Data Integrity Lens and an overlay switch.
+  - Range: Smart Range Intelligence with start, end, duration and warnings.
+  - Agent Data: a live preview of the versioned JSON with Copy and Download. It's a browser-side export; there is no hosted API.
+- **Status bar:** engine (Canvas2D), provider (Twelve Data), transport (SSE), connection, last update, candles loaded, history depth and viewport. No FPS or memory figures are shown, because none are measured in the app.
+- **Themes:** light by default, dark optional, saved in `localStorage`. All colours are CSS custom properties, and the canvas palette is read from them through `setColors`.
+- **Responsive layout:**
+  - Desktop: an inspector sidebar of 300–340 px.
+  - Up to 1024 px: the inspector overlays the chart when opened.
+  - Up to 640 px: it becomes a bottom sheet and the toolbar scrolls horizontally.
+  - Touch pan, pinch and range selection keep working at every size.
+
 ## Demo guide (5 minutes)
 
-1. Open the app. The badge reads **LIVE · TWELVE DATA**, and the status shows the last update time and its age. 1,500 one-minute candles are loaded, with the latest 150 in view.
+1. Open the app. The toolbar badge reads **LIVE**, the toolbar shows BTC/USD and its latest price, and the status bar shows the last update time and its age. 1,500 one-minute candles are loaded, with the latest 150 in view.
 2. Drag the chart to the right, towards older data. Near the oldest candle another page loads, and the history line under the chart shows the new count and start time. Live ticks keep arriving while you look at the past.
 3. Switch to **1h**. The app loads enough 1m history for a full hourly view and fits the view to the data, so there is no empty space. **Go Live** returns to the latest candle.
-4. Click **Integrity Lens**. Coverage, missing or backfilled minutes, corrections, duplicates and reconnects come from the real feed.
-5. Click **Select range** and drag. You get return, drawdown, volatility and coverage, with warnings such as "volume unavailable".
-6. Click **Download JSON** for the agent-readable snapshot (`schemaVersion: 1`, `simulated: false`).
-7. Stop and restart the server. The badge shows **RECONNECTING**, the candles stay on screen, the missed minutes backfill and reconnects reads 1.
+4. Click **Integrity** in the toolbar, or the overlay switch in the inspector's Integrity tab. Coverage, missing or backfilled minutes, corrections, duplicates and reconnects come from the real feed.
+5. Click **Range** and drag, then open the inspector's **Range** tab. You get return, drawdown, volatility and coverage, with warnings such as "volume unavailable".
+6. In the **Agent Data** tab, review the preview and click **Download JSON** for the agent-readable snapshot (`schemaVersion: 1`, `simulated: false`).
+7. Toggle the theme (moon/sun). Data, view, selection and timeframe stay put.
+8. Stop and restart the server. The badge shows **RECONNECTING**, the candles stay on screen, the missed minutes backfill and reconnects reads 1.

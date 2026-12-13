@@ -1,32 +1,87 @@
-import { createChart, LocalRelayFeed, LiveChartController, timeframeMs, type PulseChart, type Timeframe, type FeedHealth, type DataHealth, type RangeAnalytics } from "../src/index";
+import { createChart, LocalRelayFeed, LiveChartController, timeframeMs, type PulseChart, type ChartColors, type Candle, type Timeframe, type FeedHealth, type DataHealth, type RangeAnalytics } from "../src/index";
 
 const $=<T extends HTMLElement>(selector:string):T=>{const el=document.querySelector<T>(selector);if(!el)throw new Error(`missing ${selector}`);return el;};
-const container=$("#chart"),chartMessage=$("#chart-message"),symbolNote=$("#symbol-note");
+const app=$("#app"),container=$("#chart"),chartMessage=$("#chart-message"),symbolNote=$("#symbol-note");
 const inspection=$("#inspection"),viewport=$("#viewport"),modeLabel=$("#mode-label"),modeBadge=$("#mode-badge"),healthLabel=$("#health");
-const integrityToggle=$<HTMLButtonElement>("#integrity-toggle"),rangeTool=$<HTMLButtonElement>("#range-tool");
+const integrityToggle=$<HTMLButtonElement>("#integrity-toggle"),integrityOverlay=$<HTMLInputElement>("#integrity-overlay"),rangeTool=$<HTMLButtonElement>("#range-tool"),rangeSelect=$<HTMLButtonElement>("#range-select");
 const integritySummary=$("#integrity-summary"),rangeSummary=$("#range-summary"),rangeWarnings=$("#range-warnings"),rangeEmpty=$("#range-empty"),exportStatus=$("#export-status");
-const historyStatus=$("#history-status");
+const overview=$("#overview"),agentMeta=$("#agent-meta"),agentWarnings=$("#agent-warnings"),agentJson=$("#agent-json");
+const historyStatus=$("#history-status"),candleCount=$("#candle-count"),inspectIndicator=$("#inspect-indicator");
+const symbolLabel=$("#symbol"),lastPrice=$("#last-price"),lastChange=$("#last-change");
+const ohlc={time:$("#ohlc-time"),o:$("#ohlc-o"),h:$("#ohlc-h"),l:$("#ohlc-l"),c:$("#ohlc-c"),chg:$("#ohlc-chg"),v:$("#ohlc-v"),flag:$("#ohlc-flag")};
+const volumeToggle=$<HTMLButtonElement>("#volume-toggle"),themeToggle=$<HTMLButtonElement>("#theme-toggle"),inspectorToggle=$<HTMLButtonElement>("#inspector-toggle");
 /**
  * History policy (all 1m requests; other timeframes are aggregated from the canonical 1m candles).
  * Twelve Data returns at most 5000 rows per request and the relay paces requests under the account's credit limit.
  */
 const HISTORY={initialCandles:1500,pageCandles:1500,coveragePageCandles:5000,visibleCandles:150,maxCoveragePages:4,edgeFraction:0.25} as const;
-const controls=[...document.querySelectorAll<HTMLButtonElement>(".toolbar button, .export button")];
+const controls=[...document.querySelectorAll<HTMLButtonElement|HTMLInputElement>("#app button:not(#theme-toggle):not(#inspector-toggle):not([role=tab]), #integrity-overlay")];
 const utc=(ms:number)=>new Date(ms).toISOString().slice(11,16);
 const clock=(ms:number)=>`${new Date(ms).toISOString().slice(11,19)} UTC`;
+const stamp=(ms:number)=>`${new Date(ms).toISOString().slice(0,16).replace("T"," ")} UTC`;
 
 // ---- application state: one chart, one controller at a time; `sequence` invalidates late callbacks ----
 let chart:PulseChart|undefined,controller:LiveChartController|undefined,symbol="",sequence=0,attempts=0,closed=false;
 let retryTimer:number|undefined,ageTimer:number|undefined,health:FeedHealth|undefined,lastEventMs:number|null=null,lastReceived:number|null=null,historyLoaded=false;
+let hovered:Candle|null=null,hovering=false;
+let activeTab="overview";
+
+// ---- display formatting only; library values stay unrounded ----
+const price=(n:number)=>n.toLocaleString("en-US",n>=1?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumSignificantDigits:4});
+const signed=(n:number,digits=2)=>`${n>=0?"+":"−"}${Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})}`;
+const pct=(n:number|null,digits=2)=>n===null?null:`${(n*100).toFixed(digits)}%`;
+const sig=(n:number|null)=>n===null?null:`${Number(n.toPrecision(4))}`;
+const duration=(ms:number)=>{const m=Math.round(ms/60_000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return[d&&`${d}d`,h&&`${h}h`,(r||(!d&&!h))&&`${r}m`].filter(Boolean).join(" ");};
+const ago=(ms:number)=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)}m ${s%60}s ago`:`${Math.floor(s/3600)}h ago`;};
+type Cell=[label:string,value:string|null,tone?:"bad"|"good"|"warn"|undefined];
+function fill(list:HTMLElement,cells:readonly Cell[]):void{
+  list.replaceChildren(...cells.map(([label,value,tone])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=label;dd.textContent=value??"unavailable";if(value===null)dd.className="na";else if(tone)dd.className=tone;row.append(dt,dd);return row;}));
+}
+const items=(list:HTMLElement,texts:readonly string[])=>list.replaceChildren(...texts.map(t=>{const li=document.createElement("li");li.textContent=t;return li;}));
+
+// ---- theme: CSS custom properties are the single source; the canvas palette is read from them ----
+const THEME_KEY="pulsechart-theme";
+function chartPalette():Partial<ChartColors>{
+  const css=getComputedStyle(document.documentElement),v=(name:string)=>css.getPropertyValue(name).trim();
+  return{strong:v("--text"),background:v("--chart-bg"),grid:v("--chart-grid"),text:v("--chart-text"),up:v("--up"),down:v("--down"),volume:v("--chart-volume"),priceLine:v("--accent"),crosshair:v("--chart-cross")};
+}
+function applyTheme(theme:"light"|"dark"):void{
+  document.documentElement.dataset.theme=theme;
+  const next=theme==="light"?"dark":"light";themeToggle.title=themeToggle.ariaLabel=`Switch to ${next} theme`;
+  themeToggle.querySelector("use")?.setAttribute("href",theme==="light"?"#i-moon":"#i-sun");
+  chart?.setColors(chartPalette());// colours only: data, viewport, selection and timeframe are untouched
+}
+let theme:"light"|"dark"=(()=>{try{return localStorage.getItem(THEME_KEY)==="dark"?"dark":"light";}catch{return"light";}})();
+applyTheme(theme);
+themeToggle.addEventListener("click",()=>{theme=theme==="light"?"dark":"light";applyTheme(theme);try{localStorage.setItem(THEME_KEY,theme);}catch{}});
+
+// ---- inspector: collapsible sidebar (desktop), overlay (tablet), bottom sheet (phone) ----
+const compact=window.matchMedia("(max-width:1024px)");
+function setInspector(open:boolean):void{
+  app.classList.toggle("inspector-closed",!open);inspectorToggle.setAttribute("aria-pressed",String(open));
+  inspectorToggle.title=inspectorToggle.ariaLabel=`${open?"Hide":"Show"} market inspector`;
+  if(open)renderActiveTab();
+}
+setInspector(!compact.matches);
+inspectorToggle.addEventListener("click",()=>setInspector(app.classList.contains("inspector-closed")));
+const tabs=[...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+function selectTab(tab:HTMLButtonElement,focus=false):void{
+  for(const t of tabs){const on=t===tab;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;$(`#${t.getAttribute("aria-controls")}`).hidden=!on;}
+  activeTab=tab.id.replace("tab-","");if(focus)tab.focus();renderActiveTab();
+}
+for(const tab of tabs){
+  tab.addEventListener("click",()=>selectTab(tab));
+  tab.addEventListener("keydown",event=>{const i=tabs.indexOf(tab),step=event.key==="ArrowRight"?1:event.key==="ArrowLeft"?-1:0;if(step){event.preventDefault();selectTab(tabs[(i+step+tabs.length)%tabs.length]!,true);}});
+}
 
 // ---- connection presentation ----
 type View="loading"|"live"|"stale"|"reconnecting"|"offline"|"unavailable";
-const badges:Record<View,[text:string,tone:string]>={loading:["LOADING","muted"],live:["LIVE · TWELVE DATA","live"],stale:["NO RECENT TICKS","warn"],reconnecting:["RECONNECTING","warn"],offline:["OFFLINE","bad"],unavailable:["UNAVAILABLE","bad"]};
+const badges:Record<View,[text:string,tone:string]>={loading:["LOADING","muted"],live:["LIVE","live"],stale:["NO RECENT TICKS","warn"],reconnecting:["RECONNECTING","warn"],offline:["OFFLINE","bad"],unavailable:["UNAVAILABLE","bad"]};
 function setView(view:View,status:string,message?:string):void{
   const [text,tone]=badges[view];modeBadge.textContent=text;modeBadge.className=`badge ${tone}`;healthLabel.textContent=status;
   chartMessage.hidden=message===undefined;if(message!==undefined)chartMessage.textContent=message;
 }
-const ago=(ms:number)=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?`${s}s ago`:`${Math.floor(s/60)}m ${s%60}s ago`;};
 function render():void{
   if(closed||!health||retryTimer!==undefined)return;
   const updated=lastReceived===null?"no ticks yet":`last update ${clock(lastReceived)} (${ago(lastReceived)})`,recovered=health.recovered?" · history recovered":"";
@@ -41,26 +96,59 @@ function render():void{
     case "degraded":setView("reconnecting",`Degraded · live updates interrupted, recovering · ${updated}`,cover("Live updates interrupted. Recovering…"));break;
     case "unavailable":setView("unavailable",`The provider rejected ${symbol}`,cover(`Live data for ${symbol} is unavailable from the provider.`));break;
   }
+  if(activeTab==="overview")renderOverview();
 }
 
-// ---- display formatting only; library values stay unrounded ----
-type Cell=[label:string,value:string|null,tone?:"bad"|"good"|undefined];
-const num=(n:number|null,digits=2)=>n===null?null:n.toFixed(digits);
-const pct=(n:number|null,digits=2)=>n===null?null:`${(n*100).toFixed(digits)}%`;
-const sig=(n:number|null)=>n===null?null:`${Number(n.toPrecision(4))}`;
-function fill(list:HTMLElement,cells:readonly Cell[]):void{
-  list.replaceChildren(...cells.map(([label,value,tone])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
-    dt.textContent=label;dd.textContent=value??"unavailable";if(value===null)dd.className="na";else if(tone)dd.className=tone;row.append(dt,dd);return row;}));
+// ---- market readouts: latest price, OHLC strip, overview ----
+function renderMarket():void{
+  if(!chart)return;
+  const latest=chart.getLatestCandle(),tf=chart.getViewport().timeframe;
+  if(latest){
+    lastPrice.textContent=price(latest.c);
+    // Change against the previous candle's close; omitted (never guessed) when that interval is missing.
+    const prior=chart.getCandle(latest.t-timeframeMs[tf]);
+    if(prior){const d=latest.c-prior.c;lastChange.textContent=`${signed(d)} (${signed(d/prior.c*100)}%)`;lastChange.className=`change num ${d>=0?"up":"down"}`;lastChange.title=`vs previous ${tf} close`;}
+    else{lastChange.textContent="";lastChange.title="";}
+  }
+  if(!hovering)renderOhlc(latest,false);
+  candleCount.textContent=`${chart.getCandleCount("1m").toLocaleString("en-US")} × 1m candles`;
+  if(historyLoaded)showHistory();
+}
+function renderOhlc(k:Candle|null,isHover:boolean):void{
+  if(!k){for(const key of ["o","h","l","c","chg","v"] as const)ohlc[key].textContent="—";ohlc.time.textContent=isHover?"No candle in this interval":"—";ohlc.flag.textContent="";return;}
+  const d=k.c-k.o,tone=d>=0?"up":"down";
+  ohlc.time.textContent=stamp(k.t);
+  ohlc.o.textContent=price(k.o);ohlc.h.textContent=price(k.h);ohlc.l.textContent=price(k.l);ohlc.c.textContent=price(k.c);
+  ohlc.chg.textContent=`${signed(d)} (${signed(k.o?d/k.o*100:0)}%)`;
+  for(const el of [ohlc.c,ohlc.chg])el.className=`num ${tone}`;
+  ohlc.v.textContent=k.v===null?"N/A":k.v.toLocaleString("en-US",{maximumFractionDigits:2});
+  ohlc.flag.textContent=`${isHover?"hovered":"latest"}${k.closed?"":" · provisional"}`;
+}
+function renderOverview():void{
+  if(!chart){fill(overview,[["Market",symbol||null],["Connection",modeBadge.textContent]]);return;}
+  const latest=chart.getLatestCandle(),view=chart.getViewport(),h=chart.getDataHealth();
+  fill(overview,[
+    ["Market",symbol],
+    ["Latest price",latest?price(latest.c):null],
+    ["Volume",latest?latest.v===null?"N/A (not supplied)":latest.v.toLocaleString("en-US"):null],
+    ["Timeframe",view.timeframe],
+    ["Connection",health?.status??h.connection,health?.status==="connected"?"good":health?.status==="connecting"?undefined:"warn"],
+    ["Latest event",h.lastEventMs===null?null:clock(h.lastEventMs)],
+    ["Last update",lastReceived===null?null:ago(lastReceived)],
+    ["Candles (1m)",chart.getCandleCount("1m").toLocaleString("en-US")],
+    ...(view.timeframe==="1m"?[]:[[`Candles (${view.timeframe})`,chart.getCandleCount(view.timeframe).toLocaleString("en-US")] as Cell]),
+    ["View",`${Math.round((view.range.to-view.range.from)/timeframeMs[view.timeframe])} candles · ${view.followLatest?"following live":"historical"}`],
+  ]);
 }
 function showHealth(h:DataHealth):void{
   const count=(state:string)=>h.gaps.filter(g=>g.state===state).length;
   fill(integritySummary,[
     ["Connection",h.connection,h.connection==="connected"?"good":h.connection==="connecting"?undefined:"bad"],
     ["Last event",h.lastEventMs===null?null:clock(h.lastEventMs)],
-    ["Coverage",h.coveragePercent===null?null:`${h.coveragePercent.toFixed(2)}%`,h.coveragePercent!==null&&h.coveragePercent<100?"bad":undefined],
+    ["Coverage",h.coveragePercent===null?null:`${h.coveragePercent.toFixed(2)}%`,h.coveragePercent!==null&&h.coveragePercent<100?"warn":"good"],
     ["Finalized / expected",`${h.availableCandles} / ${h.expectedCandles??"unknown"}`],
     ["Missing gaps",String(count("missing")),count("missing")?"bad":undefined],
-    ["Backfilling",String(count("backfilling"))],
+    ["Backfilling",String(count("backfilling")),count("backfilling")?"warn":undefined],
     ["Filled",String(count("filled"))],
     ["Corrections",String(h.corrections)],
     ["Duplicate / superseded ticks",String(h.duplicateEvents)],
@@ -72,39 +160,66 @@ function showRange(a:RangeAnalytics|null):void{
   if(!a){rangeSummary.replaceChildren();rangeWarnings.replaceChildren();return;}
   fill(rangeSummary,[
     ["Range (UTC)",`${new Date(a.range.from).toISOString().slice(5,16).replace("T"," ")} → ${utc(a.range.to)}`],
+    ["Start",stamp(a.range.from)],
+    ["End",stamp(a.range.to)],
+    ["Duration",duration(a.range.to-a.range.from)],
     ["Candles",`${a.availableCandles} / ${a.expectedCandles??"unknown"}`],
-    ["Coverage",a.coveragePercent===null?null:`${a.coveragePercent.toFixed(2)}%`,a.coveragePercent!==null&&a.coveragePercent<100?"bad":undefined],
-    ["Status",a.complete?"complete":a.provisional?"incomplete · provisional":"incomplete",a.complete?"good":"bad"],
+    ["Coverage",a.coveragePercent===null?null:`${a.coveragePercent.toFixed(2)}%`,a.coveragePercent!==null&&a.coveragePercent<100?"warn":undefined],
+    ["Status",a.complete?"complete":a.provisional?"incomplete · provisional":"incomplete",a.complete?"good":"warn"],
     ["Return",pct(a.percentageReturn),a.percentageReturn===null?undefined:a.percentageReturn>=0?"good":"bad"],
-    ["Change",num(a.absoluteChange)],
-    ["High",num(a.highestHigh)],
-    ["Low",num(a.lowestLow)],
+    ["Change",a.absoluteChange===null?null:signed(a.absoluteChange)],
     ["Max drawdown",pct(a.maximumDrawdown)],
-    ["Volatility / 1m",a.realizedVolatility===null?null:`${sig(a.realizedVolatility*100)}%`],
+    ["Realized volatility / 1m",a.realizedVolatility===null?null:`${sig(a.realizedVolatility*100)}%`],
+    ["Highest high",a.highestHigh===null?null:price(a.highestHigh)],
+    ["Lowest low",a.lowestLow===null?null:price(a.lowestLow)],
     ["Volume",sig(a.totalVolume)],
   ]);
-  rangeWarnings.replaceChildren(...a.warnings.map(w=>{const li=document.createElement("li");li.textContent=w;return li;}));
+  items(rangeWarnings,a.warnings);
+}
+// ---- agent-readable export: always labelled as provider data, never as simulated ----
+const snapshot=()=>chart?.exportSnapshot({source:"Twelve Data via PulseChart relay",simulated:false})??null;
+function renderAgent():void{
+  const value=snapshot();
+  if(!value){fill(agentMeta,[["Schema version",null],["Data source","Twelve Data via PulseChart relay"]]);agentWarnings.replaceChildren();agentJson.textContent="Select a range to generate a snapshot.";return;}
+  const v=value as unknown as Record<string,unknown>;
+  fill(agentMeta,[["Schema version",String(v.schemaVersion)],["Data source",String(v.source)],["Simulated",String(v.simulated)],["Calculated at",typeof v.calculatedAtUtc==="string"?v.calculatedAtUtc.replace("T"," ").replace(/\.\d+Z$/," UTC"):null]]);
+  items(agentWarnings,Array.isArray(v.warnings)?v.warnings.map(String):[]);
+  agentJson.textContent=JSON.stringify(value,null,2);
+}
+function renderActiveTab():void{
+  if(app.classList.contains("inspector-closed"))return;
+  if(activeTab==="overview")renderOverview();else if(activeTab==="agent")renderAgent();
 }
 
 // ---- chart and controls (created once the relay confirms an authorized symbol) ----
 function mountChart(nextSymbol:string):PulseChart{
-  const c=createChart(container,{symbol:nextSymbol,timeframe:"1m",initialVisibleCandles:HISTORY.visibleCandles});
+  const c=createChart(container,{symbol:nextSymbol,timeframe:"1m",initialVisibleCandles:HISTORY.visibleCandles,colors:chartPalette()});
   const showViewport=()=>{const s=c.getViewport();viewport.textContent=`View ${utc(s.range.from)}–${utc(s.range.to)} UTC · ${s.timeframe} · ${Math.round((s.range.to-s.range.from)/timeframeMs[s.timeframe])} candles · ${s.followLatest?"following live":"historical view"}`;};
   c.on("viewport",()=>{showViewport();void nearOldest();});showViewport();
-  c.on("crosshair",info=>{const k=info?.candle;inspection.textContent=!info?"Hover or touch the chart to inspect a candle.":!k?`${new Date(info.t).toISOString().slice(0,16)}Z · no candle in this interval`:
-    `${new Date(k.t).toISOString().slice(0,16)}Z  O ${k.o.toFixed(2)}  H ${k.h.toFixed(2)}  L ${k.l.toFixed(2)}  C ${k.c.toFixed(2)}  V ${k.v===null?"unavailable":k.v.toFixed(2)}${k.closed?"":"  (provisional)"}`;});
+  c.on("crosshair",info=>{
+    hovering=!!info;hovered=info?.candle??null;inspectIndicator.classList.toggle("active",hovering);
+    if(info){renderOhlc(hovered,true);if(info.corrected)ohlc.flag.textContent+=" · corrected";}else renderMarket();
+    inspection.textContent=!info?"":!hovered?`${stamp(info.t)} · no candle in this interval`:`${stamp(hovered.t)} O ${price(hovered.o)} H ${price(hovered.h)} L ${price(hovered.l)} C ${price(hovered.c)} V ${hovered.v===null?"N/A":hovered.v}`;
+  });
   // Analytics are recomputed on data/feed changes and on selection changes, never on pointer movement.
-  const updateAnalysis=()=>{showHealth(c.getDataHealth());showRange(c.getRangeAnalytics());};
+  const updateAnalysis=()=>{showHealth(c.getDataHealth());showRange(c.getRangeAnalytics());renderMarket();renderActiveTab();};
   c.onIntegrityChange(updateAnalysis);c.onRangeChange(updateAnalysis);updateAnalysis();
   return c;
 }
-const setRangeMode=(enabled:boolean)=>{chart?.setRangeSelectionMode(enabled);rangeTool.setAttribute("aria-pressed",String(enabled));rangeTool.textContent=enabled?"Selecting… (Esc)":"Select range";};
+const setRangeMode=(enabled:boolean)=>{
+  chart?.setRangeSelectionMode(enabled);
+  for(const b of [rangeTool,rangeSelect])b.setAttribute("aria-pressed",String(enabled));
+  const label=rangeTool.querySelector("span");if(label)label.textContent=enabled?"Selecting… (Esc)":"Range";
+  rangeSelect.textContent=enabled?"Selecting… (Esc)":"Select range";
+};
+const setIntegrity=(visible:boolean)=>{chart?.setIntegrityVisible(visible);integrityToggle.setAttribute("aria-pressed",String(visible));integrityOverlay.checked=visible;};
 // ---- history paging ----
-const showHistory=(note=""):void=>{if(!chart)return;const r=chart.getHistoryRange();historyStatus.textContent=r?`History ${chart.getCandleCount("1m")} × 1m from ${new Date(r.from).toISOString().slice(0,16).replace("T"," ")} UTC${controller&&!controller.hasOlder?" (provider start)":""}${note?` · ${note}`:""}`:"";};
+let historyNote="";
+const showHistory=(note=historyNote):void=>{historyNote=note;if(!chart)return;const r=chart.getHistoryRange();historyStatus.textContent=r?`History ${chart.getCandleCount("1m")} × 1m from ${stamp(r.from)}${controller&&!controller.hasOlder?" (provider start)":""}${note?` · ${note}`:""}`:"";};
 async function loadOlder(candles:number,note:string):Promise<number>{
   const current=controller;if(!current||!current.hasOlder)return 0;
   showHistory(note);
-  try{const added=await current.loadOlder(candles);showHistory();return added;}
+  try{const added=await current.loadOlder(candles);showHistory("");renderMarket();return added;}
   catch{showHistory("older history unavailable, will retry");return 0;}
 }
 /** Pages in older history when the user pans or zooms to within a quarter-view of the oldest loaded candle. */
@@ -128,20 +243,21 @@ async function switchTimeframe(timeframe:Timeframe):Promise<void>{
   const span=Math.max(2,Math.min(HISTORY.visibleCandles,held))*step;
   chart.setViewport({from:view.range.to-span,to:view.range.to});
   if(following)chart.scrollToLive();
+  renderMarket();renderActiveTab();
 }
 for(const button of document.querySelectorAll<HTMLButtonElement>("[data-timeframe]"))button.addEventListener("click",()=>{for(const item of document.querySelectorAll<HTMLButtonElement>("[data-timeframe]"))item.setAttribute("aria-pressed",String(item===button));void switchTimeframe(button.dataset.timeframe as Timeframe);});
 $("#zoom-in").addEventListener("click",()=>chart?.zoomIn());
 $("#zoom-out").addEventListener("click",()=>chart?.zoomOut());
 $("#reset").addEventListener("click",()=>chart?.resetViewport());
 $("#go-live").addEventListener("click",()=>chart?.scrollToLive());
-integrityToggle.addEventListener("click",()=>{if(!chart)return;const visible=!chart.isIntegrityVisible();chart.setIntegrityVisible(visible);integrityToggle.setAttribute("aria-pressed",String(visible));});
+volumeToggle.addEventListener("click",()=>{if(!chart)return;const next=!chart.isVolumeVisible();chart.setVolumeVisible(next);volumeToggle.setAttribute("aria-pressed",String(next));});
+integrityToggle.addEventListener("click",()=>setIntegrity(!chart?.isIntegrityVisible()));
+integrityOverlay.addEventListener("change",()=>setIntegrity(integrityOverlay.checked));
 rangeTool.addEventListener("click",()=>setRangeMode(!chart?.isRangeSelectionMode()));
+rangeSelect.addEventListener("click",()=>{setRangeMode(!chart?.isRangeSelectionMode());if(compact.matches&&chart?.isRangeSelectionMode())setInspector(false);});
 $("#range-clear").addEventListener("click",()=>{chart?.clearRangeSelection();setRangeMode(false);});
 container.addEventListener("keyup",event=>{if(event.key==="Escape"&&!chart?.isRangeSelectionMode())setRangeMode(false);});
-const setControls=(enabled:boolean)=>{for(const button of controls)button.disabled=!enabled;};
-
-// ---- agent-readable export: always labelled as provider data, never as simulated ----
-const snapshot=()=>chart?.exportSnapshot({source:"Twelve Data via PulseChart relay",simulated:false})??null;
+const setControls=(enabled:boolean)=>{for(const control of controls)control.disabled=!enabled;};
 $("#json-copy").addEventListener("click",()=>{const value=snapshot();if(!value){exportStatus.textContent="Select a range before exporting.";return;}
   void navigator.clipboard.writeText(JSON.stringify(value,null,2)).then(()=>{exportStatus.textContent="JSON copied.";}).catch(()=>{exportStatus.textContent="Clipboard unavailable; use Download JSON.";});});
 $("#json-download").addEventListener("click",()=>{const value=snapshot();if(!value){exportStatus.textContent="Select a range before exporting.";return;}
@@ -174,7 +290,7 @@ async function boot():Promise<void>{
   try{config=await readConfig();}catch{if(run===sequence)retry("offline","Relay unreachable","The live data relay cannot be reached.");return;}
   if(run!==sequence||closed)return;
   if(!config.liveAvailable||!config.symbol){setView("unavailable","Live data unavailable",reasons[config.state]??"Live market data is unavailable.");return;}
-  if(!chart){symbol=config.symbol;chart=mountChart(symbol);setControls(true);modeLabel.textContent=`${symbol} · Twelve Data via this site's relay`;
+  if(!chart){symbol=config.symbol;symbolLabel.textContent=symbol;document.title=`${symbol} · PulseChart`;chart=mountChart(symbol);setControls(true);modeLabel.textContent=`${symbol} · Twelve Data via this site's relay`;
     symbolNote.textContent=symbol==="BTC/USD"?"BTC/USD is treated as continuously traded (24/7, UTC), so every minute is an expected interval.":"Trading sessions for this symbol are unknown, so gaps are not classified as expected closures.";}
   // The open minute counts as one of the initial candles.
   const now=Date.now(),from=Math.floor(now/60_000)*60_000-(HISTORY.initialCandles-1)*60_000;
@@ -185,10 +301,9 @@ async function boot():Promise<void>{
   if(run!==sequence)return;
   attempts=0;historyLoaded=chart.getDataHealth().availableCandles>0;
   if(!historyLoaded){setView("unavailable","No history returned","The provider returned no candles for the requested window.");return;}
-  showHistory();
-  render();
+  showHistory();renderMarket();render();
 }
-setControls(false);
+setControls(false);renderOverview();renderAgent();
 ageTimer=window.setInterval(render,1000);
 void boot();
 // pagehide releases the stream, timers and chart. If the page is later restored from the back-forward cache, reload it.
