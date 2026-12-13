@@ -1,0 +1,34 @@
+# Phase 1 research — 2026-12-13
+
+Scope: public documentation and developer-maintained discussions. No competitor package was installed or shipped. Product claims below are bounded to the cited behavior; absence of a documented feature is not proof that it cannot be built through extensions.
+
+| Tool | Rendering, live data and interaction | API/data friction relevant to PulseChart |
+|---|---|---|
+| TradingView Advanced Charts | Full stock interface; application supplies `getBars` and `subscribeBars`; chart manages subscriptions and cached history. [Datafeed API](https://www.tradingview.com/charting-library-docs/latest/connecting_data/Datafeed-API/), [subscriptions](https://www.tradingview.com/charting-library-docs/latest/connecting_data/datafeed-api/datafeed-subscriptions/) | Same-time live bar replaces last bar, and historical correction needs `resetCache` plus `resetData`, creating a recovery workflow for integrators. [Required methods](https://www.tradingview.com/charting-library-docs/latest/connecting_data/datafeed-api/required-methods/) |
+| Lightweight Charts | Browser chart with `setData`, incremental `update`, time-scale navigation and real-time scroll. [Guide](https://tradingview.github.io/lightweight-charts/docs), [live example](https://tradingview.github.io/lightweight-charts/examples/data/realtime-updates) | `update` targets latest/newer points; `setData` for every tick is discouraged because it replaces all data and can reset scroll. Historical correction therefore requires explicit series replacement or other handling in the integrator. |
+| Highcharts Stock | SVG-oriented stock chart, navigator/scrollbar for pan and zoom; optional Boost uses WebGL canvas within SVG for supported types. [Navigator](https://www.highcharts.com/docs/stock/navigator), [Boost](https://www.highcharts.com/docs/advanced-chart-features/boost-module) | Boost trades away standard features; stock data grouping prevents Boost activation per its docs. Our benchmark must compare equivalent candlestick behavior, not marketing point counts from unrelated line charts. |
+| amCharts 5 Stock | Stock panels, cursor sync, toolbar and zoom; Canvas default, optional SVG renderer. [Stock](https://docs.amcharts.com/v5/charts/stock/), [renderer announcement](https://www.amcharts.com/amcharts-5-21-svg-rendering-and-svg-export-for-every-chart/) | Rich stock workflow, with more framework objects/configuration than this lean library intends. Infinite loading exists, so we cannot claim history loading as novel. [Loading tutorial](https://docs.amcharts.com/v5/tutorials/infinite-dynamic-data-loading-on-stock-chart/) |
+| Apache ECharts | Canvas or SVG rendering; asynchronous data and `setOption`, `dataZoom` ecosystem. [Renderers](https://echarts.apache.org/handbook/en/best-practices/canvas-vs-svg/), [dynamic data](https://echarts.apache.org/handbook/en/how-to/data/dynamic-data/) | Official guidance favors Canvas at larger point counts but notes SVG can lower memory on constrained mobile devices. Data semantics, correction provenance and gap classification remain application responsibilities in the documented generic API. |
+| uPlot | Lean Canvas time-series plotter with cursor, drag zoom, streaming and explicit `setData`/scale methods. [README](https://github.com/leeoniya/uPlot), [API](https://github.com/leeoniya/uPlot/blob/master/docs/README.md) | Its own performance figures are author claims, not measurements here. Core data is publicly readable in `u.data`; our private raw-series choice addresses the challenge's hygiene requirement, not actual secrecy. [Type API](https://github.com/leeoniya/uPlot/blob/master/dist/uPlot.d.ts) |
+| D3 | Modular scales and SVG brush/zoom building blocks; not a complete stock chart or live feed. [Scale UTC](https://d3js.org/d3-scale/time), [brush](https://d3js.org/d3-brush), [zoom](https://d3js.org/d3-zoom) | Flexible math/interaction but integrator owns OHLCV, stream reconciliation, drawing, chart API and lifecycle. D3 `scaleUtc` supports our choice of explicit UTC time. |
+
+## User friction and product inference
+
+1. Revisions and reconnects are chart-integrator work, even in capable tools. TradingView explicitly disallows correcting an old bar through its live callback; Lightweight Charts optimizes latest/newer bar updates. A compact provenance and recovery workflow has value for debugging live feeds. This is documented API friction, not user-interview evidence.
+2. Navigators, cursors, zoom and built-in analysis exist. We should not present these as innovations. A range report that explains exactly which candles were observed, partial, missing or recovered can make numerical conclusions auditable. The existence or absence of an equivalent plugin in every competitor was not exhaustively tested.
+3. Highcharts Boost and ECharts renderer guidance show performance claims depend on series type, interactions and device. We will measure comparable stock workloads on the same machine and disclose feature parity.
+
+## Practical comparisons and evidence
+
+- Documentation-level API comparison completed for all seven tools. No timed competitor trial was possible in this documentation-only repository: there is no chart implementation, browser harness or installed benchmark package. No performance numbers are attributed to this project.
+- Provider REST probe: `curl -L -sS -m 10 -D /tmp/pulsechart-binance-headers.txt -o /tmp/pulsechart-binance-body.json 'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=2'` returned exit 6, `Could not resolve host`. This establishes an environment DNS block, not a provider outage or browser/CORS result.
+- Developer discussion evidence is limited to maintainer-authored uPlot repository material and TradingView's integration guidance. Independent user interviews and task trials remain to be done; useful-feature selection is provisional pending Phase 7 walkthrough.
+
+## Rejected scope
+
+- Technical indicators, drawing-tool library and multi-panel dashboards: standard elsewhere and too broad for a reliable first release.
+- A claim that the selected features are unique: available sources support a workflow gap, not global uniqueness.
+
+## Revised Phase 0 addendum
+
+The user selected Twelve Data for the live adapter, replacing the earlier provisional Binance decision. [Twelve Data's WebSocket reference](https://twelvedata.com/docs/websocket/websocket-getting-started) confirms price ticks and optional daily volume rather than OHLC candles; [its FAQ](https://support.twelvedata.com/en/articles/5194610-websocket-faq) confirms that WebSocket OHLC is unavailable. This strengthens the Data Integrity Lens case: tick ordering, missing volume and REST correction must be visible. Smart Range Intelligence must withhold volume-based metrics where volume is unavailable. No new competitor benchmark or user study was run in this addendum.

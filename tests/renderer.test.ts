@@ -1,0 +1,17 @@
+import { describe,expect,it,vi } from "vitest";
+import { displayCandles } from "../src/core/geometry";
+import { CanvasRenderer } from "../src/browser/canvas-renderer";
+import { RenderScheduler } from "../src/browser/scheduler";
+import type { Candle } from "../src/core/types";
+const c=(t:number,o=10,h=12,l=8,close=11,v:number|null=3):Candle=>({t,o,h,l,c:close,v,rev:1,closed:true});
+function fakeCanvas(){const calls:{name:string;args:number[]}[]=[];const ctx=new Proxy({}, {get:(_target,key)=>{if(typeof key==="string"&&["clearRect","fillRect","moveTo","lineTo","rect","setTransform"].includes(key))return(...args:number[])=>{calls.push({name:key,args});};if(typeof key==="string"&&["beginPath","stroke","fillText","save","restore","clip","setLineDash"].includes(key))return()=>{calls.push({name:key,args:[]});};return undefined;},set:()=>true}) as CanvasRenderingContext2D;const canvas={width:0,height:0,style:{width:"",height:""},getContext:()=>ctx} as unknown as HTMLCanvasElement;return{canvas,calls};}
+describe("display aggregation",()=>{
+ it("preserves OHLC, volume and gaps while grouping dense candles",()=>{const input=[c(0,10,12,9,11,2),c(60000,11,14,10,13,3),c(180000,13,16,12,15,null)];const g=displayCandles(input,60000,.3);expect(g).toHaveLength(2);expect(g[0]).toMatchObject({t:0,end:120000,o:10,h:14,l:9,c:13,v:5,count:2});expect(g[1]).toMatchObject({t:180000,v:null,count:1});});
+});
+describe("CanvasRenderer",()=>{
+ it("draws wicks, doji bodies, unknown volume and two DPI-scaled layers",()=>{const a=fakeCanvas(),b=fakeCanvas(),r=new CanvasRenderer(a.canvas,b.canvas);expect(r.resize(500,300,2)).toBe(true);expect(a.canvas.width).toBe(1000);expect(b.canvas.height).toBe(600);expect(r.resize(500,300,2)).toBe(false);const stats=r.renderBase({candles:[c(0,10,12,8,10,null)],range:{from:0,to:120000},timeframe:"1m",width:500,height:300,dpr:2});expect(stats).toMatchObject({visibleCandles:1,displayCandles:1,unknownVolume:1});expect(a.calls.some(v=>v.name==="fillRect"&&v.args[3]===1)).toBe(true);expect(a.calls.some(v=>v.name==="moveTo")).toBe(true);r.renderOverlay({candles:[],range:{from:0,to:1},timeframe:"1m",width:500,height:300,dpr:2,crosshair:{x:100,y:100,info:{t:0,price:10,candle:null}}});expect(b.calls.some(v=>v.name==="lineTo")).toBe(true);});
+ it("handles empty and zero-sized rendering",()=>{const a=fakeCanvas(),b=fakeCanvas(),r=new CanvasRenderer(a.canvas,b.canvas);expect(r.renderBase({candles:[],range:{from:0,to:1},timeframe:"1m",width:0,height:0,dpr:1}).visibleCandles).toBe(0);expect(r.renderBase({candles:[],range:{from:0,to:1},timeframe:"1m",width:500,height:300,dpr:1}).displayCandles).toBe(0);expect(()=>r.resize(-1,2,1)).toThrow();});
+});
+describe("RenderScheduler",()=>{
+ it("coalesces invalidations, stays idle and cancels on repeated destroy",()=>{const callbacks=new Map<number,FrameRequestCallback>();let next=0;const request=vi.fn((cb:FrameRequestCallback)=>{callbacks.set(++next,cb);return next;});const cancel=vi.fn((id:number)=>callbacks.delete(id));const draw=vi.fn();const s=new RenderScheduler(draw,request,cancel);s.invalidate(true,false);s.invalidate(false,true);expect(request).toHaveBeenCalledTimes(1);callbacks.get(1)?.(0);expect(draw).toHaveBeenCalledWith(true,true);expect(callbacks.size).toBe(1);callbacks.delete(1);expect(request).toHaveBeenCalledTimes(1);s.invalidate(false,true);s.destroy();s.destroy();expect(cancel).toHaveBeenCalledTimes(1);callbacks.get(2)?.(0);expect(draw).toHaveBeenCalledTimes(1);s.invalidate();expect(request).toHaveBeenCalledTimes(2);});
+});

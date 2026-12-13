@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { TickAggregator } from "../src/core/aggregate";
+
+describe("TickAggregator", () => {
+  it("deduplicates, reorders, and does not sum cumulative day volume", () => {
+    const a = new TickAggregator("1m");
+    a.push({symbol:"X",t:61_000,price:11,dayVolume:110});
+    a.push({symbol:"X",t:60_000,price:10,dayVolume:100});
+    expect(a.push({symbol:"X",t:60_000,price:10,dayVolume:100}).duplicate).toBe(true);
+    expect(a.get("X")[0]).toMatchObject({t:60_000,o:10,c:11,h:11,l:10,v:10,rev:2});
+  });
+  it("uses null volume for missing or resetting daily volume", () => {
+    const a = new TickAggregator("1m");
+    a.push({symbol:"X",t:60_000,price:10,dayVolume:100});
+    a.push({symbol:"X",t:61_000,price:11});
+    expect(a.get("X")[0]?.v).toBeNull();
+    a.push({symbol:"X",t:62_000,price:12,dayVolume:2});
+    expect(a.get("X")[0]?.v).toBeNull();
+  });
+  it("bounds events and accepts authoritative historical correction", () => {
+    const a = new TickAggregator("1m",1,2);
+    a.push({symbol:"X",t:60_000,price:10});
+    a.push({symbol:"X",t:61_000,price:11});
+    expect(() => a.push({symbol:"X",t:62_000,price:12})).toThrow(RangeError);
+    a.reconcile("X",[{t:60_000,o:10,h:12,l:9,c:11,v:null,rev:1}]);
+    expect(a.get("X")[0]).toMatchObject({h:12,closed:true,rev:3});
+    a.push({symbol:"X",t:120_000,price:12});
+    expect(a.get("X")).toHaveLength(1);
+    expect(a.retainedEvents("X")).toBe(1);
+  });
+});
+
+describe("aggregation finality and timeframes", () => {
+  it.each(["1m","5m","15m","1h"] as const)("buckets %s using UTC starts", timeframe => {
+    const a = new TickAggregator(timeframe);
+    a.push({symbol:"X",t:3_600_000+1,price:10});
+    expect(a.get("X")[0]?.t).toBe(3_600_000);
+  });
+  it("reconciles late ticks in provisional closed buckets and ignores repeated REST snapshots", () => {
+    const a=new TickAggregator("1m");
+    a.push({symbol:"X",t:0,price:10});
+    a.push({symbol:"X",t:60_000,price:12});
+    expect(a.get("X")[0]?.closed).toBe(true);
+    a.push({symbol:"X",t:30_000,price:11});
+    expect(a.get("X")[0]).toMatchObject({c:11,closed:true});
+    const history={t:0,o:10,h:12,l:9,c:11,v:null,rev:1,closed:true};
+    a.reconcile("X",[history]);
+    const rev=a.get("X")[0]!.rev;
+    a.reconcile("X",[history]);
+    expect(a.get("X")[0]!.rev).toBe(rev);
+    expect(a.push({symbol:"X",t:40_000,price:15}).duplicate).toBe(true);
+  });
+});

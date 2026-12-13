@@ -1,0 +1,13 @@
+Phase 3 desktop Chrome and touch-emulated smoke test, 2026-12-13 Asia/Dubai.
+Local Vite demo through headless Google Chrome DevTools Protocol. Sample data was deterministic and simulated.
+Initial: View 08:01–10:01 UTC, 1m, Live follow.
+Mouse hover: 09:04 UTC candle OHLCV displayed.
+Mouse drag: View 07:48–09:48 UTC, Historical view.
+Wheel zoom: View 08:02–09:35 UTC, Historical view.
+5m toolbar: same time range, 5m.
+Go Live: View 08:31–10:05 UTC, 5m, Live follow.
+Touch-emulated pinch: View 08:50–09:43 UTC, Historical view.
+Touch-emulated single-finger pan: View 08:46–09:39 UTC, Historical view.
+Hover-only Canvas clear counts: base 0, overlay 1.
+Browser exceptions during main interaction run: none.
+This is browser emulation, not a physical mobile-device test. Screenshot: phase3-interactions.png.
