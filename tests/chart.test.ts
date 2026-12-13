@@ -35,4 +35,22 @@ describe("PulseChart viewport and hover",()=>{
   chart.setViewport({from:0,to:120000});const before=chart.getViewport().range;const hover:unknown[]=[];const off=chart.on("crosshair",value=>hover.push(value));chart.setCrosshair(264,100);expect(hover.at(-1)).toMatchObject({t:60000,candle:null});
   chart.pushUpdate(candle(240000));expect(chart.getViewport().range).toEqual(before);chart.setTimeframe("5m");expect(chart.getViewport().range).toEqual(before);chart.scrollToLive();expect(chart.getViewport().followLatest).toBe(true);off();chart.destroy();
  });
+ it("updates public range analytics after a historical correction and returns copies",()=>{
+  vi.stubGlobal("requestAnimationFrame",vi.fn(()=>1));vi.stubGlobal("cancelAnimationFrame",vi.fn());vi.stubGlobal("ResizeObserver",undefined);vi.stubGlobal("document",{createElement:(kind:string)=>node(kind)});vi.stubGlobal("window",{devicePixelRatio:1});
+  const host=node("section") as unknown as HTMLElement;Object.assign(host,{clientWidth:600,clientHeight:300});const chart=createChart(host,{symbol:"X",expectedSession:()=>true});
+  chart.setHistory([candle(0),candle(60_000),candle(120_000)]);chart.setRangeSelection({from:0,to:180_000});
+  expect(chart.getRangeAnalytics(undefined,180_000)?.highestHigh).toBe(11);const ranges:unknown[]=[];const off=chart.onRangeChange(r=>ranges.push(r));
+  chart.reconcileHistory([{...candle(60_000),h:15}]);expect(chart.getRangeAnalytics(undefined,180_000)?.highestHigh).toBe(15);expect(chart.getDataHealth().corrections).toBe(1);expect(chart.getDataHealth().events.find(e=>e.kind==="correction")).toMatchObject({source:"history",before:{h:11},after:{h:15}});
+  const selection=chart.getRangeSelection()!;selection.from=60_000;expect(chart.getRangeSelection()?.from).toBe(0);
+  const snapshot=chart.exportSnapshot({source:"test",simulated:true,nowMs:180_000});expect(snapshot?.highest).toBe(15);expect(snapshot?.schemaVersion).toBe(1);
+  chart.clearRangeSelection();expect(ranges).toEqual([null]);off();let notices=0;chart.onIntegrityChange(()=>notices++);chart.recordDuplicate(180_000);expect(notices).toBe(1);chart.destroy();chart.recordDuplicate(181_000);chart.setRangeSelection({from:0,to:60_000});expect(notices).toBe(1);
+ });
+ it("keeps a UTC range selection across timeframe changes and resize",()=>{
+  vi.stubGlobal("requestAnimationFrame",vi.fn(()=>1));vi.stubGlobal("cancelAnimationFrame",vi.fn());vi.stubGlobal("ResizeObserver",undefined);vi.stubGlobal("document",{createElement:(kind:string)=>node(kind)});vi.stubGlobal("window",{devicePixelRatio:1});
+  const host=node("section") as unknown as HTMLElement;Object.assign(host,{clientWidth:600,clientHeight:300});const chart=createChart(host,{symbol:"X",expectedSession:()=>true});
+  chart.setHistory(Array.from({length:30},(_,i)=>candle(i*60_000)));chart.setRangeSelection({from:300_000,to:900_000});
+  const before=chart.getRangeAnalytics(undefined,9_000_000);chart.setTimeframe("5m");chart.resize(400,200,2);chart.zoomIn();
+  expect(chart.getRangeSelection()).toEqual({from:300_000,to:900_000});expect(chart.getRangeAnalytics(undefined,9_000_000)).toEqual(before);
+  expect(before).toMatchObject({availableCandles:10,expectedCandles:10,timeframe:"1m"});chart.destroy();
+ });
 });

@@ -32,3 +32,31 @@ Time coordinates remain continuous UTC milliseconds, so market gaps occupy real 
 - Kept historical inspection stable on backfill by merging closed candles through a public chart method. A reconnect status is distinct from successful historical recovery; failed backfill reports degraded.
 - Kept volume unknown when absent. Twelve's `day_volume` is cumulative and is not a per-tick trade size. Provisional live candles can estimate an intra-bucket difference only if all observed events have monotone daily totals; seeded partial REST bars retain `null` volume.
 - Exposed explicit Simulation and Local Live modes. Local Live is enabled only when the localhost relay has a configured credential and allowed symbol. No silent switch to simulated prices occurs after live failure.
+
+## Phase 5 analytics and integrity definitions (2026-12-13)
+
+All statistics come from canonical **1m source candles** over a half-open UTC range `[from,to)`, whatever timeframe is displayed. A candle is **finalized** when `closed` is true, `t+60s ≤ now` and the whole bucket lies inside the range. Partial boundary buckets are excluded, with a warning. `now` is injected.
+
+| Statistic | Formula / rule |
+|---|---|
+| expectedCandles | Count of completed 1m buckets in range where `ExpectedSession` returns `true`; `false` (closure) is skipped; any `null` (unknown schedule) makes it `null` |
+| availableCandles | Finalized candles in expected buckets |
+| coveragePercent | `available / expected × 100`; `null` if expected is unknown or 0 |
+| missingIntervals | Expected buckets with no candle; merged contiguous runs. A provisional candle is *present-but-provisional*, not missing |
+| first/last price | Open of the first finalized candle and close of the last finalized candle |
+| absoluteChange / return | `lastClose − firstOpen`; `lastClose / firstOpen − 1` |
+| highest / lowest | max(h) / min(l) over finalized candles |
+| maximumDrawdown | `min_i(close_i / max_{j≤i} close_j − 1)` over ordered finalized closes. The running peak spans gaps; a warning says so |
+| realizedVolatility | Sample standard deviation (n−1) of `ln(c_i / c_{i−1})` for **strictly adjacent** buckets only (gap-crossing returns are dropped); needs ≥2 returns. Per-1m, not annualized |
+| totalVolume | Sum of `v` only when the range is complete and every finalized `v` is non-null; otherwise `null` |
+| complete | No unknown schedule, no missing interval, no provisional candle and available = expected |
+
+The core returns numbers unrounded; the demo rounds only for display. `exportAnalytics` maps any non-finite value to `null`.
+
+**Integrity states.** Gap lifecycle: `missing → backfilling` (only gaps inside the window the transport actually requests, i.e. after the last received event) `→ filled`, or back to `missing` when the provider does not supply the interval. `unavailable` means the schedule is unknown. A **correction** is a change to an already-closed candle via `reconcileHistory`; normal provisional updates to the live candle are not corrections. `duplicateEvents` counts exact duplicate ticks **and** ticks superseded by authoritative history (`aggregate.ts`); the demo labels it that way. Event history is bounded (default 256).
+
+**JSON snapshot schema v1.** It contains `schemaVersion, symbol, source, simulated, timeframe, range{startUtc,endUtc}, calculatedAtUtc, return, drawdown, volatility, highest, lowest, volume, availableCandles, expectedCandles, coveragePercent, missingIntervals[{from,to,state}], provisional, complete, warnings[]`. It excludes credentials, raw provider messages and the raw series.
+
+**Consumer guidance.** `onRangeChange` fires when the selection changes. `onIntegrityChange` fires on every accepted data or feed change; recompute `getRangeAnalytics()` there (the demo does), never on pointer movement.
+
+**Rejected:** resetting the drawdown peak at gaps (it hides losses across outages); treating a gap-crossing return as one interval (inflates volatility); interpolating missing candles (fabrication).

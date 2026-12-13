@@ -13,7 +13,7 @@ export class LiveChartController {
   private session:FeedSession|undefined;
   private health:FeedHealth={status:"connecting",lastEventMs:null,gaps:[],recovered:false};
   private destroyed=false;
-  constructor(private readonly chart:Pick<PulseChart,"setHistory"|"pushUpdate"|"reconcileHistory">,private readonly adapter:FeedAdapter,private readonly symbol:string,private readonly onHealth:(health:FeedHealth)=>void,private readonly expected:ExpectedSession=()=>null,private readonly now:()=>number=Date.now){}
+  constructor(private readonly chart:Pick<PulseChart,"setHistory"|"pushUpdate"|"reconcileHistory">&Partial<Pick<PulseChart,"recordFeedStatus"|"recordFeedEvent"|"recordDuplicate">>,private readonly adapter:FeedAdapter,private readonly symbol:string,private readonly onHealth:(health:FeedHealth)=>void,private readonly expected:ExpectedSession=()=>null,private readonly now:()=>number=Date.now){}
   async start(from:number,to:number):Promise<void>{
     if(this.session||this.destroyed)throw new Error("controller already started or destroyed");
     this.session=new FeedSession(this.adapter,this.symbol,"1m",(candles,kind)=>this.history(candles,kind),(tick)=>this.tick(tick),(status)=>this.status(status),2048,this.now);
@@ -32,8 +32,8 @@ export class LiveChartController {
     const gaps=from!==undefined&&to!==undefined?detectGaps(observed,from,to+60_000,"1m",this.expected):[];
     this.publish({gaps,recovered:kind==="backfill"});
   }
-  private tick(tick:Tick):void{if(this.destroyed||tick.symbol!==this.symbol)return;const result=this.aggregator.push(tick);if(!result.duplicate)this.chart.pushUpdate(result.candle);this.publish({lastEventMs:tick.t});}
-  private status(status:FeedStatus):void{if(this.destroyed)return;this.publish({status,recovered:status==="connected"?this.health.recovered:false});}
+  private tick(tick:Tick):void{if(this.destroyed||tick.symbol!==this.symbol)return;const result=this.aggregator.push(tick);if(result.duplicate)this.chart.recordDuplicate?.(this.now());else{this.chart.pushUpdate(result.candle);for(const closed of result.finalized)this.chart.pushUpdate(closed);}this.chart.recordFeedEvent?.(tick.t);this.publish({lastEventMs:tick.t});}
+  private status(status:FeedStatus):void{if(this.destroyed)return;this.chart.recordFeedStatus?.(status,this.now());this.publish({status,recovered:status==="connected"?this.health.recovered:false});}
   getHealth():FeedHealth{return{...this.health,gaps:this.health.gaps.map(g=>({...g}))};}
   destroy():void{if(this.destroyed)return;this.destroyed=true;this.session?.destroy();}
 }

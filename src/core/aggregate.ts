@@ -2,7 +2,7 @@ import type { Candle, Tick, Timeframe } from "./types";
 
 const durations: Record<Timeframe, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000 };
 export const bucketStart = (time: number, timeframe: Timeframe): number => Math.floor(time / durations[timeframe]) * durations[timeframe];
-export type AggregateResult = { candle: Candle; corrected: boolean; duplicate: boolean };
+export type AggregateResult = { candle: Candle; corrected: boolean; duplicate: boolean; finalized:readonly Candle[] };
 type StoredTick = Tick & { key: string };
 
 /** Portable, bounded tick reconciliation. No provider timestamp or transport parsing here. */
@@ -27,12 +27,14 @@ export class TickAggregator {
     let seen = this.seen.get(tick.symbol);
     if (!seen) { seen = new Set(); this.seen.set(tick.symbol, seen); }
     const previous = candleBuckets.get(bucket);
-    if (this.authoritative.get(tick.symbol)?.has(bucket) && previous) return { candle: previous, corrected: false, duplicate: true };
-    if (seen.has(seenKey) && previous) return { candle: previous, corrected: false, duplicate: true };
+    if (this.authoritative.get(tick.symbol)?.has(bucket) && previous) return { candle: previous, corrected: false, duplicate: true, finalized:[] };
+    if (seen.has(seenKey) && previous) return { candle: previous, corrected: false, duplicate: true, finalized:[] };
     const events = eventBuckets.get(bucket) ?? [];
     if (events.length >= this.maxEventsPerBucket) throw new RangeError("event cache full; bucket incomplete");
     events.push({ ...tick, key });
-    events.sort((a, b) => a.t - b.t || a.key.localeCompare(b.key));
+    // Equal provider timestamps have no sequence ID. Stable sort preserves arrival
+    // order for the provisional close; later authoritative history resolves it.
+    events.sort((a, b) => a.t - b.t);
     eventBuckets.set(bucket, events);
     seen.add(seenKey);
     const prices = events.map(e => e.price);
@@ -44,7 +46,7 @@ export class TickAggregator {
       const monotone = withVolume.every((e, i) => i === 0 || e.dayVolume! >= withVolume[i - 1]!.dayVolume!);
       if (monotone && last >= first) volume = last - first;
     }
-    for (const [oldBucket, oldCandle] of candleBuckets) if (oldBucket < bucket && !oldCandle.closed) candleBuckets.set(oldBucket, {...oldCandle, closed: true, rev: oldCandle.rev + 1});
+    const finalized:Candle[]=[];for (const [oldBucket, oldCandle] of candleBuckets) if (oldBucket < bucket && !oldCandle.closed){const closed={...oldCandle,closed:true,rev:oldCandle.rev+1};candleBuckets.set(oldBucket,closed);finalized.push({...closed});}
     const seeded=this.seeds.get(tick.symbol)?.get(bucket);
     const candle: Candle = { t: bucket, o: seeded?.o??prices[0]!, h: Math.max(seeded?.h??-Infinity,...prices), l: Math.min(seeded?.l??Infinity,...prices), c: prices[prices.length - 1]!, v: seeded?null:volume, rev: (previous?.rev ?? 0) + 1, closed: previous?.closed ?? false };
     candleBuckets.set(bucket, candle);
@@ -54,7 +56,7 @@ export class TickAggregator {
       eventBuckets.delete(oldest); candleBuckets.delete(oldest); this.authoritative.get(tick.symbol)?.delete(oldest); this.seeds.get(tick.symbol)?.delete(oldest);
     }
     while (candleBuckets.size > this.maxBuckets) { const oldest = Math.min(...candleBuckets.keys()); candleBuckets.delete(oldest); this.authoritative.get(tick.symbol)?.delete(oldest); this.seeds.get(tick.symbol)?.delete(oldest); }
-    return { candle, corrected: previous !== undefined && tick.t < (events[events.length - 2]?.t ?? tick.t), duplicate: false };
+    return { candle, corrected: previous !== undefined && tick.t < (events[events.length - 2]?.t ?? tick.t), duplicate: false, finalized };
   }
   reconcile(symbol: string, history: readonly Candle[]): void {
     let candles = this.candles.get(symbol);

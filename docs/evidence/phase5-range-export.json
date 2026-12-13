@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "symbol": "BTC/USD",
+  "source": "MockFeed",
+  "simulated": true,
+  "timeframe": "1m",
+  "range": {
+    "startUtc": "2026-12-13T09:34:00.000Z",
+    "endUtc": "2026-12-13T11:19:00.000Z"
+  },
+  "calculatedAtUtc": "2026-12-13T11:28:06.042Z",
+  "return": 0.0097717875776131,
+  "drawdown": -0.004428547619181655,
+  "volatility": 0.0007529464564693902,
+  "highest": 91902.63666993706,
+  "lowest": 90758.07559457608,
+  "volume": null,
+  "availableCandles": 105,
+  "expectedCandles": 105,
+  "coveragePercent": 100,
+  "missingIntervals": [],
+  "provisional": false,
+  "complete": true,
+  "warnings": [
+    "Source volume unavailable; total volume withheld"
+  ]
+}

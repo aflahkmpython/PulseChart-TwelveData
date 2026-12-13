@@ -11,6 +11,7 @@ const enabled=process.env.PULSECHART_LOCAL_LIVE==="1"&&!!env.TWELVE_DATA_API_KEY
 const configured=Number(env.TWELVE_DATA_REST_CREDITS_PER_MINUTE)||610;
 const credits=Math.min(480,configured,610);
 const feed=enabled?new TwelveDataFeed(env.TWELVE_DATA_API_KEY!,new RequestScheduler(credits)):undefined;
+const streams=new Set<ServerResponse>();
 const port=Number(process.env.PULSECHART_PORT)||4174;
 const json=(res:ServerResponse,status:number,body:unknown)=>{res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});res.end(JSON.stringify(body));};
 const event=(res:ServerResponse,type:"tick"|"status",body:unknown)=>{if(!res.destroyed)res.write(`event: ${type}\ndata: ${JSON.stringify(body)}\n\n`);};
@@ -27,10 +28,10 @@ const server=createServer(async(req,res)=>{
   }
   if(url.pathname==="/api/events"){
     if(!feed||url.searchParams.get("symbol")!==symbol){json(res,403,{error:"local live unavailable"});return;}
-    res.writeHead(200,{"content-type":"text/event-stream; charset=utf-8","cache-control":"no-store","connection":"keep-alive","x-content-type-options":"nosniff"});res.write(": local relay\n\n");
+    res.writeHead(200,{"content-type":"text/event-stream; charset=utf-8","cache-control":"no-store","connection":"keep-alive","x-content-type-options":"nosniff"});res.write(": local relay\n\n");streams.add(res);
     const stop=feed.subscribe(symbol!,tick=>event(res,"tick",tick),(status:FeedStatus)=>event(res,"status",status));
     const keepalive=setInterval(()=>{if(!res.destroyed)res.write(": keepalive\n\n");},15_000);
-    res.on("close",()=>{clearInterval(keepalive);stop();});return;
+    res.on("close",()=>{streams.delete(res);clearInterval(keepalive);stop();});return;
   }
   const path=resolve(root,"."+url.pathname);if(path!==root&&!path.startsWith(root+sep)){json(res,403,{error:"forbidden"});return;}
   const file=path===root?resolve(root,"index.html"):path;if(!existsSync(file)){json(res,404,{error:"not found"});return;}
@@ -38,4 +39,4 @@ const server=createServer(async(req,res)=>{
   res.writeHead(200,{"content-type":mime[extname(file)]??"application/octet-stream","x-content-type-options":"nosniff"});createReadStream(file).pipe(res);
 });
 server.listen(port,"127.0.0.1",()=>{process.stdout.write(`PulseChart local relay on 127.0.0.1:${port}; ${enabled?"local live test enabled":"simulation only"}\n`);});
-const stop=()=>{feed?.destroy();server.close();};process.on("SIGINT",stop);process.on("SIGTERM",stop);
+const stop=()=>{for(const res of streams){event(res,"status","disconnected");res.end();}streams.clear();feed?.destroy();server.close();};process.on("SIGINT",stop);process.on("SIGTERM",stop);

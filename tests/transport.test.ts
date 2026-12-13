@@ -63,7 +63,7 @@ describe("session recovery and scheduler",()=>{
   const controller=new LiveChartController(chart,feed,symbol,h=>health.push(h.status),()=>true,()=>300000);
   await controller.start(0,240000);expect(calls[0]).toBe("initial:3");
   const tick=feed.nextTick(symbol,240001);feed.emit(symbol,{kind:"tick",tick});feed.emit(symbol,{kind:"tick",tick});expect(calls.filter(c=>c==="tick:240000")).toHaveLength(1);
-  feed.emit(symbol,{kind:"tick",tick:{symbol:"OTHER",t:240002,price:1}});expect(calls).toHaveLength(2);
-  controller.destroy();feed.emit(symbol,{kind:"tick",tick:feed.nextTick(symbol,240003)});expect(calls).toHaveLength(2);expect(health).toContain("connected");
+  feed.emit(symbol,{kind:"tick",tick:{symbol:"OTHER",t:240002,price:1}});expect(calls).toHaveLength(3);
+  controller.destroy();feed.emit(symbol,{kind:"tick",tick:feed.nextTick(symbol,240003)});expect(calls).toHaveLength(3);expect(health).toContain("connected");
  });
 });

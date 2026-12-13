@@ -1,10 +1,10 @@
-import type { Candle,Timeframe } from "../core/types";
+import type { Candle,Timeframe,Gap } from "../core/types";
 import { TimeScale,PriceScale,timeframeMs } from "../core/scales";
 import { displayCandles,chartPlot } from "../core/geometry";
 export type ChartColors={background:string;grid:string;text:string;up:string;down:string;volume:string;priceLine:string;crosshair:string};
 export const defaultColors:ChartColors={background:"#101827",grid:"#243247",text:"#a8b7ca",up:"#21c7a8",down:"#f16f78",volume:"#54799b",priceLine:"#e7b75d",crosshair:"#c3d3e7"};
 export type HoverInfo={t:number;price:number;candle:Candle|null};
-export type RenderModel={candles:readonly Candle[];range:{from:number;to:number};timeframe:Timeframe;width:number;height:number;dpr:number;crosshair?:{x:number;y:number;info:HoverInfo}};
+export type RenderModel={candles:readonly Candle[];range:{from:number;to:number};timeframe:Timeframe;width:number;height:number;dpr:number;crosshair?:{x:number;y:number;info:HoverInfo};selection?:{from:number;to:number};integrity?:{gaps:readonly Gap[];corrections:readonly number[]}};
 export type RenderStats={visibleCandles:number;displayCandles:number;unknownVolume:number};
 const fmtPrice=(v:number)=>v>=100? v.toFixed(2):v>=1?v.toFixed(3):v.toPrecision(3);
 const fmtTime=(t:number)=>new Date(t).toISOString().slice(11,16);
@@ -54,8 +54,15 @@ export class CanvasRenderer {
     return{visibleCandles:candles.length,displayCandles:groups.length,unknownVolume};
   }
   renderOverlay(model:RenderModel):void{
-    const ctx=this.overlay;ctx.clearRect(0,0,model.width,model.height);if(!model.crosshair)return;
-    const {x,y,info}=model.crosshair,plot=chartPlot(model.width,model.height);
+    const ctx=this.overlay;ctx.clearRect(0,0,model.width,model.height);
+    const plot=chartPlot(model.width,model.height),time=plot.width>0?new TimeScale(model.range,plot.left,plot.width):undefined;
+    if(time&&plot.height>0){ctx.save();ctx.beginPath();ctx.rect(plot.left,plot.top,plot.width,plot.height);ctx.clip();
+      for(const gap of model.integrity?.gaps??[]){if(gap.to<=model.range.from||gap.from>=model.range.to)continue;const left=time.x(gap.from),right=time.x(gap.to);ctx.fillStyle=gap.state==="missing"?"#ef696944":gap.state==="backfilling"?"#f6b64c55":gap.state==="filled"?"#3fcf9a33":"#a7b5c633";ctx.fillRect(left,plot.top,Math.max(1,right-left),plot.height);}
+      ctx.fillStyle="#c78fff";for(const stamp of model.integrity?.corrections??[]){if(stamp<model.range.from||stamp>=model.range.to)continue;const x=time.x(stamp+timeframeMs[model.timeframe]/2);ctx.beginPath();ctx.moveTo(x,plot.top+4);ctx.lineTo(x+5,plot.top+9);ctx.lineTo(x,plot.top+14);ctx.lineTo(x-5,plot.top+9);ctx.closePath();ctx.fill();}
+      if(model.selection){const left=time.x(model.selection.from),right=time.x(model.selection.to);ctx.fillStyle="#6aa9f333";ctx.fillRect(left,plot.top,right-left,plot.height);ctx.strokeStyle="#88bfff";ctx.setLineDash([4,3]);for(const x of [left,right]){ctx.beginPath();ctx.moveTo(x,plot.top);ctx.lineTo(x,plot.top+plot.height);ctx.stroke();}ctx.setLineDash([]);}
+      ctx.restore();}
+    if(!model.crosshair)return;
+    const {x,y,info}=model.crosshair;
     ctx.strokeStyle=this.colors.crosshair;ctx.fillStyle=this.colors.text;ctx.font="11px system-ui, sans-serif";ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,plot.top);ctx.lineTo(x,model.height-26);ctx.moveTo(plot.left,y);ctx.lineTo(plot.left+plot.width,y);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=this.colors.background;ctx.fillRect(Math.min(x-34,Math.max(0,model.width-74)),model.height-24,72,18);ctx.fillRect(plot.left+plot.width+2,y-10,68,20);
     ctx.fillStyle=this.colors.text;ctx.fillText(new Date(info.t).toISOString().slice(11,19),Math.min(x-32,Math.max(0,model.width-72)),model.height-11);ctx.fillText(fmtPrice(info.price),plot.left+plot.width+6,y+4);

@@ -17,6 +17,14 @@ describe("TickAggregator", () => {
     a.push({symbol:"X",t:62_000,price:12,dayVolume:2});
     expect(a.get("X")[0]?.v).toBeNull();
   });
+  it("updates a provisional close for distinct prices sharing a provider timestamp", () => {
+    const a=new TickAggregator("1m");
+    a.reconcile("X",[{t:60_000,o:10,h:11,l:9,c:10,v:null,rev:1,closed:false}]);
+    a.push({symbol:"X",t:60_000,price:12});
+    expect(a.push({symbol:"X",t:60_000,price:11}).candle).toMatchObject({c:11,h:12,l:9,v:null});
+    a.reconcile("X",[{t:60_000,o:10,h:13,l:9,c:12,v:null,rev:1,closed:true}]);
+    expect(a.get("X")[0]).toMatchObject({c:12,closed:true});
+  });
   it("bounds events and accepts authoritative historical correction", () => {
     const a = new TickAggregator("1m",1,2);
     a.push({symbol:"X",t:60_000,price:10});
@@ -49,5 +57,10 @@ describe("aggregation finality and timeframes", () => {
     a.reconcile("X",[history]);
     expect(a.get("X")[0]!.rev).toBe(rev);
     expect(a.push({symbol:"X",t:40_000,price:15}).duplicate).toBe(true);
+  });
+  it("publishes finalization of the prior bucket at a live boundary",()=>{
+    const a=new TickAggregator("1m");a.reconcile("X",[{t:0,o:10,h:11,l:9,c:10,v:null,rev:1,closed:false}]);
+    const result=a.push({symbol:"X",t:60_000,price:12});expect(result.finalized).toEqual([{t:0,o:10,h:11,l:9,c:10,v:null,rev:2,closed:true}]);
+    expect(a.get("X")[0]?.closed).toBe(true);
   });
 });

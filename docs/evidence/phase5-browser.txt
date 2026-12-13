@@ -1,0 +1,40 @@
+Phase 5 browser verification — 2026-12-13 (Dubai)
+Environment: macOS (Darwin 27.0.0), Playwright-core 1.57.0 driving bundled headless Chromium build 1200 (installed in a scratch directory; not a project dependency). Demo served by `vite --config vite.demo.config.ts --port 5179`. Mode: Simulation (MockFeed.generated seed 42, 360 x 1m candles, one seeded gap at index 252). Script: docs/evidence/phase5-verify.mjs. Run: `PLAYWRIGHT_BROWSERS_PATH=~/Library/Caches/ms-playwright node phase5-verify.mjs <outdir>`.
+Times are wall-clock-relative (history ends at "now"), so absolute UTC values differ between runs; the seeded price path and the event sequence are deterministic.
+
+Findings during verification, fixed before the final run:
+1. After a reconnect, the old seeded gap was shown as "backfilling" although the transport only backfills since the last event. Fixed by scoping beginBackfill to that window and returning unsupplied gaps to "missing" (unit tests added).
+2. MockFeed.chaos injected absolute prices around 142 into a ~91,000 series, which collapsed the price scale. Chaos prices are now offsets from the current simulated price.
+3. The demo header showed the transport's stale gap count next to the lens. Removed; the Integrity Lens summary is the single source.
+
+Final run output (verbatim, long lines truncated):
+health0: Data health: connected · Coverage 99.72% · 358/359 finalized intervals · Missing 1 · Backfilling 0 · Filled 0 · Corrections 0 · Duplicate or history-superseded ticks 0 · Reconnects 0
+overlay ink off/on: 0 4310 pressed: true
+range after mouse drag: UTC 2026-12-13T09:34:00.000Z to 2026-12-13T11:19:00.000Z · 104/105 finalized candles · Coverage 99.05% · Return 0.98% · Change 888.23 · High 91902.64 · Low 90758.08 · Max drawdown -0.44% · Volatility 0.07473% per 1m (sample stdev of log returns, not annualized) · Volume unavailable · Incomplete · Warnings: Missing expected intervals; range statistics may be incomplete, draw
+viewport before/after zoom+pan: View: 09:29–11:29 UTC · 1m · Live follow | View: 09:53–11:29 UTC · 1m · Historical view
+range UTC unchanged by zoom/pan: true
+after chaos: Data health: connected · Coverage 99.72% · 358/359 finalized intervals · Missing 1 · Backfilling 0 · Filled 0 · Corrections 0 · Duplicate or history-superseded ticks 2 · Reconnects 1 | duplicates before: 0
+range after correction: UTC 2026-12-13T09:34:00.000Z to 2026-12-13T11:19:00.000Z · 104/105 finalized candles · Coverage 99.05% · Return 0.98% · Change 888.23 · High 91902.64 · Low 90758.08 · Max drawdown -0.44% · Volatility 0.0759% per 1m (sample stdev of log returns, not annualized) · Volume unavailable · Incomplete · Warnings: Missing expected intervals; range statistics may be incomplete, drawd
+analytics changed by correction: true | health: Data health: connected · Coverage 99.72% · 358/359 finalized intervals · Missing 1 · Backfilling 0 · Filled 0 · Corrections 1 · Duplicate or history-superseded ticks 2 · Reconnects 1
+after recover: Data health: connected · Coverage 100.00% · 359/359 finalized intervals · Missing 0 · Backfilling 0 · Filled 1 · Corrections 1 · Duplicate or history-superseded ticks 2 · Reconnects 1
+range after recover: UTC 2026-12-13T09:34:00.000Z to 2026-12-13T11:19:00.000Z · 105/105 finalized candles · Coverage 100.00% · Return 0.98% · Change 888.23 · High 91902.64 · Low 90758.08 · Max drawdown -0.44% · Volatility 0.07529% per 1m (sample stdev of log returns, not annualized) · Volume unavailable · Complete · Warnings: Source volume unavailable; total volume withheld
+download keys: schemaVersion,symbol,source,simulated,timeframe,range,calculatedAtUtc,return,drawdown,volatility,highest,lowest,volume,availableCandles,expectedCandles,coveragePercent,missingIntervals,provisional,complete,warnings | schemaVersion 1 simulated true hasNaN false
+clipboard JSON equal-shape: true | status: JSON copied.
+after Escape: Select a range on the chart to see coverage-aware statistics.
+canvas listeners before destroy: lostpointercapture,pointercancel,pointerdown,pointerleave,pointermove,pointerup,wheel
+canvas listeners after destroy: "" | chart host removed: true
+touch range: UTC 2026-12-13T09:42:00.000Z to 2026-12-13T11:24:00.000Z · 102/102 finalized candles · Coverage 100.00% · Return 0.94% · Change 855.72 · High 92001.72 · Low 90956.33 · Max drawdown -0.44% · Volatility 0.07545% per 1m (sample stdev of log returns, not annualized) · Volume unavailable · Complete · Warnings: Source volume unavailable; total volume withheld
+touch viewport unchanged (no pan during selection): true
+page errors: []
+
+Interpretation:
+- Integrity overlay: overlay-canvas non-transparent pixels went from 0 to 4310 when toggled on; the base candles are unchanged (screenshots).
+- Range selection (mouse): PASS. Zoom and pan with a range selected: the viewport changed, the range UTC bounds did not.
+- Duplicates: chaos produced 2 counted events — 1 exact duplicate and 1 late tick superseded by authoritative history. Reconnect counted 1.
+- Correction: "Correct mock candle" changed a closed candle's close by +100; corrections went to 1 and the range volatility changed (0.07473% to 0.0759%). Return was unchanged because the corrected candle is neither the first nor the last in the range.
+- Gap recovery: "Recover mock gap" (a simulated provider backfill written into MockFeed's own history; MockFeed data is synthetic) took coverage from 99.72% (358/359) to 100% and missing 1 to filled 1. The range became Complete (105/105).
+- JSON: the download parsed, has schemaVersion 1 and simulated=true, and contains no NaN or Infinity (docs/evidence/phase5-range-export.json). Copy wrote the same key set to the clipboard (with clipboard permission granted).
+- Escape cleared the committed range. Touch-emulated (CDP touch events, isMobile context) range drag produced a range and did not pan the viewport.
+- Cleanup: the base canvas had 7 pointer/wheel listeners before destroy and 0 after a pagehide-triggered destroy; the chart host was removed. Zero page errors.
+NOT verified in browser: the backfilling stripe colour (MockFeed backfills resolve instantly; covered by unit tests only); a physical touch device; Local Live mode in Phase 5; heap behaviour.
+Screenshots: phase5-overlay-range.png, phase5-after-recovery.png, phase5-touch.png. phase5-innovations.png came from an earlier unverified draft and is not cited.
