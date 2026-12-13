@@ -31,10 +31,13 @@ Validation: values must be finite, timestamps safe and aligned, `l ≤ min(o,c)`
 
 | Method | Behaviour |
 |---|---|
-| `createChart(container, options?)` | Appends a focusable host with two canvases (base + overlay) and observes container resizes. Options: `symbol`, `timeframe` (default `"1m"`), `colors`, `maxCandles` (retention per series, default 50,000), `minZoomCandles`, `maxZoomCandles`, `expectedSession` (default: every interval expected for `BTC/USD`, unknown for others). |
+| `createChart(container, options?)` | Appends a focusable host with two canvases (base + overlay) and observes container resizes. Options: `symbol`, `timeframe` (default `"1m"`), `colors`, `maxCandles` (retention per series, default 50,000), `initialVisibleCandles` (candles in the first view and after `resetViewport()`, default 120), `minZoomCandles`, `maxZoomCandles`, `expectedSession` (default: every interval expected for `BTC/USD`, unknown for others). |
 | `setHistory(candles)` | Replaces the 1m history. Sorted, validated and bounded. An empty array clears the chart and integrity state. |
 | `pushUpdate(candle)` | Applies a live 1m candle (a revision of the open candle, a finalization, or a new bucket). Duplicate or stale revisions are ignored. The derived timeframe bucket is rebuilt. |
 | `reconcileHistory(candles)` | Applies authoritative closed candles, for example after a backfill. A change to an already-closed candle is recorded as a historical correction, with before and after values. |
+| `mergeHistory(candles)` | Merges older or missing **closed** candles, for example a page loaded while panning back. It does not move the viewport or end an in-progress reconnect backfill. Overlapping candles that differ count as corrections, and intervals not supplied stay missing. |
+| `getHistoryRange()` | Half-open UTC span of the 1m history held, or `null`. |
+| `getCandleCount(tf?)` | Candles held at a timeframe, derived from the canonical 1m series. |
 | `setTimeframe(tf)` | Re-aggregates from canonical 1m data and keeps the time anchor. |
 | `resize(width?, height?, dpr?)` | Defaults to the container size and `devicePixelRatio`; normally automatic through `ResizeObserver`. |
 | `destroy()` | Idempotent. Removes the host and canvases, aborts all chart listeners (pointer, wheel, keyboard), cancels the pending frame, disconnects the observer and clears all subscriptions. Every later call is a no-op. |
@@ -117,8 +120,8 @@ Snapshot example (verbatim from `docs/evidence/phase5-range-export.json`, a Simu
 |---|---|
 | `FeedAdapter` | The interface: `{ loadHistory(symbol, tf, from, to, signal), subscribe(symbol, onTick, onStatus) → unsubscribe }`. |
 | `MockFeed` | Seeded synthetic history and ticks, plus `chaos()` fault scripts. |
-| `LocalRelayFeed` | A same-origin SSE client for the localhost relay. It has no credentials. |
-| `LiveChartController(chart, adapter, symbol, onHealth, expectedSession?, now?)` | Buffers ticks during history loading, aggregates ticks, reconciles and backfills after reconnects, and ignores late callbacks. `destroy()` aborts the in-flight history request and unsubscribes. |
+| `LocalRelayFeed(options?)` | A same-origin client for the PulseChart relay, local or hosted. It has no credentials. Options: `baseUrl`, `eventSource` factory, `random`, `maxDelayMs`. Network drops are retried by the browser's EventSource. When the relay refuses the stream (503 while restarting or at its client limit), the adapter reopens with jittered backoff of 1 s × 2ⁿ, capped at 30 s. |
+| `LiveChartController(chart, adapter, symbol, onHealth, expectedSession?, now?)` | Buffers ticks during history loading, aggregates ticks, reconciles and backfills after reconnects, and ignores late callbacks. `loadOlder(candles = 1500)` loads one page (at most 5,000) of closed 1m candles immediately before the oldest requested time. It is single-flight and merged through `mergeHistory`, and resolves to the number of candles added. `hasOlder` turns false once a page comes back empty, meaning the provider has no earlier data. `destroy()` aborts in-flight history requests and unsubscribes. |
 
 **Network ownership:** the chart never opens network connections. `LiveChartController` owns the adapter subscription it creates and the requests it starts, and it releases both on `destroy()`. It never closes a connection it didn't open.
 

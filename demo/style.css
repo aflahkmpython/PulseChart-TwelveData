@@ -7,7 +7,9 @@ h1{font-size:1.45rem;margin:0}
 h2{font-size:.95rem;margin:0 0 8px;color:#d1dfed}
 header p{margin:0;color:#a8b7ca;font-size:.9rem}
 .badge{font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:4px}
-.badge.sim{background:#3b2f0b;color:#f6c552;border:1px solid #7a5d12}
+.badge.warn{background:#3b2f0b;color:#f6c552;border:1px solid #7a5d12}
+.badge.bad{background:#3a1416;color:#ff8f8f;border:1px solid #7a2a2e}
+.badge.muted{background:#18263a;color:#a8b7ca;border:1px solid #2f4360}
 .badge.live{background:#0c3326;color:#4fe0a8;border:1px solid #1d7a58}
 .pill{margin-left:auto;font-size:.82rem;color:#c5d3e3;background:#131e2e;border:1px solid #2a3c54;border-radius:999px;padding:3px 10px}
 .toolbar{display:flex;gap:10px 22px;flex-wrap:wrap;margin:8px 0}
@@ -17,7 +19,7 @@ button{font:inherit;font-size:.86rem;background:#19263a;color:#e8eef6;border:1px
 button:hover,button[aria-pressed="true"]{background:#284665;border-color:#4c89a9}
 button:disabled{opacity:.42;cursor:not-allowed}
 :focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
-#chart{height:min(62vh,560px);min-height:300px;border:1px solid #243247;border-radius:10px;overflow:hidden;margin-top:6px}
+#chart{position:relative;height:min(62vh,560px);min-height:300px;border:1px solid #243247;border-radius:10px;overflow:hidden;margin-top:6px}
 .statusline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.84rem;color:#a8b7ca;margin:6px 2px 10px;min-height:1.3em}
 #inspection{color:#d1dfed;font-variant-numeric:tabular-nums}
 .panels{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
@@ -35,4 +37,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .warnings:empty{display:none}
 .export{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .note{font-size:.82rem;color:#a8b7ca}
-@media(max-width:760px){body{padding:12px}.panels{grid-template-columns:1fr}.pill{margin-left:0}#chart{height:56vh;min-height:280px}.toolbar{gap:8px 14px}}
+@media(max-width:760px){body{padding:12px}.panels{grid-template-columns:1fr}.pill{margin-left:0}#chart{position:relative;height:56vh;min-height:280px}.toolbar{gap:8px 14px}}
+.chart-message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#a8b7ca;font-size:.95rem;pointer-events:none;background:#0b1220cc;z-index:2}
+.chart-message[hidden]{display:none}

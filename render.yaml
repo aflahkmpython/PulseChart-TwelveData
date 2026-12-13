@@ -1,0 +1,37 @@
+# Render Blueprint: one Node web service that serves the built frontend, the API and the live SSE stream.
+# Secrets are never stored here: every `sync: false` value is entered in the Render dashboard.
+services:
+  - type: web
+    name: pulsechart
+    runtime: node
+    plan: starter            # one long-lived upstream WebSocket; free instances sleep and drop it
+    region: frankfurt
+    branch: main
+    autoDeploy: false
+    # NODE_ENV=production makes `npm ci` skip devDependencies, but Vite and TypeScript are needed to build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TWELVE_DATA_API_KEY
+        sync: false
+      - key: TWELVE_DATA_ALLOWED_SYMBOL
+        value: BTC/USD
+      - key: TWELVE_DATA_REST_CREDITS_PER_MINUTE
+        sync: false
+      - key: PULSECHART_LIVE_ENABLED
+        value: "1"
+      # Set to 1 in the dashboard ONLY after written authorization for public display of Twelve Data prices.
+      # Until then the site serves the app with an "unavailable" live-data state and no market data.
+      - key: PULSECHART_PUBLIC_LIVE_AUTHORIZED
+        sync: false
+      - key: PULSECHART_TRUST_PROXY
+        value: "1"
+      - key: PULSECHART_MAX_CLIENTS
+        value: "100"
+      - key: PULSECHART_MAX_CLIENTS_PER_IP
+        value: "4"

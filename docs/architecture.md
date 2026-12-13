@@ -89,3 +89,22 @@ No Flutter code exists. The port surface is deliberately small and explicit:
 | Platform | `src/browser/*` (Canvas, pointer events, rAF, ResizeObserver) and `src/feed/local-relay.ts` (SSE) | Rewritten per platform: `GestureDetector`, `Ticker`, `LayoutBuilder`, WebSocket or HTTP |
 
 The Vitest suites for `src/core` are deterministic fixtures, with seeded data and injected clocks. They are the intended cross-language conformance tests: a Dart port should reproduce their inputs and expected outputs.
+
+## Live-only single-service deployment (2026-12-13)
+
+```
+Browser (dist/demo: vanilla TS + Canvas)        Render web service (node dist/server/server.js)
+  LiveChartController ── LocalRelayFeed ──GET /api/history──▶ normalizeWindow → RateLimiter → HistoryCache ─┐
+         │                    └──────────GET /api/events (SSE)──▶ ClientLimiter → TwelveDataFeed.subscribe  │
+         ▼                                                              │ one shared upstream WebSocket      │
+  PulseChart (core + Canvas)                                            ▼                                    ▼
+  Integrity Lens / Range Intelligence             SharedTwelveSocket ─wss─▶ Twelve Data   RequestScheduler ─https─▶ Twelve Data
+                                                  GET / and /assets/* (static, CSP)   /healthz   /api/config
+```
+
+- **One origin.** The page, history and stream share an origin, so the CSP is `connect-src 'self'` and there is no CORS. The key exists only in the Node process environment.
+- **Pure server policy in `server/config.ts`.** It holds env resolution, the bind host (`127.0.0.1` locally, `0.0.0.0` when `PORT` or `NODE_ENV=production` is set), the symbol allow-list, the live-data authorization gate, the minute-aligned history window (at most 5,000 candles), per-address stream and history limits, and the TTL/LRU history cache. It is tested in Node (`tests/server.test.ts`).
+- **Upstream quota protection.** There is one upstream WebSocket for all browsers. REST requests are paced below the plan's credits per minute by `RequestScheduler`. Identical minute-aligned windows are coalesced and cached for 15 s, uncached loads are capped in concurrency, and a client making more than 30 history requests per minute gets 429.
+- **Shutdown.** SIGTERM marks `/healthz` 503, sends `status: reconnecting` and ends every SSE stream, aborts upstream requests, closes the socket, and force-closes after 8 s. Browsers reconnect (EventSource retry, or `LocalRelayFeed` reopen after a 503) and `FeedSession` backfills the missed minutes.
+- **Historical paging.** This is a library mechanism with application policy on top. `LiveChartController.loadOlder()` requests the page before the oldest requested time (single-flight, abortable) and merges it with `PulseChart.mergeHistory()`, which leaves the viewport, follow-live state and any running backfill untouched. The app decides when to call it: on startup (1,500 candles), when the view comes within a quarter-view of the oldest candle, and before a timeframe switch, until about 150 candles at that timeframe are held (at most 4 pages). Higher timeframes are always aggregated from canonical 1m candles.
+- **No simulated data in the app.** `MockFeed` stays a library export used by the tests and benchmarks. The app's only adapter is `LocalRelayFeed`.

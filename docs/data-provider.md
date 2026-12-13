@@ -51,3 +51,14 @@ BTC/USD is treated as a **continuous 24/7 market**: every 1m interval is expecte
 - No written hackathon-specific permission to publicly display or redistribute Twelve Data prices exists in this repository or the project notes. The provider terms (row "Usage" above) restrict external display unless expressly permitted.
 - Decision: any public deployment serves **Simulation only** (`vercel.json`, `npm run build:demo`). Local Live remains available to judges who run the localhost relay with their own authorized credentials (README "Local Live").
 - The repository is private. Committed evidence that shows Twelve Data-derived prices is listed in `docs/limitations.md` for removal or redaction before any public release.
+
+## Live-only deployment gate and history depth (2026-12-13)
+- **Bind-dependent gate:** the relay decides whether to serve prices from its bind address.
+  - On loopback (local development), `PULSECHART_LIVE_ENABLED=1` with a key and an allowed symbol is enough.
+  - On any other bind, including Render's `0.0.0.0`, it also requires `PULSECHART_PUBLIC_LIVE_AUTHORIZED=1`.
+  - That flag is a deliberate human switch for when written authorization to display Twelve Data prices publicly exists. No such authorization is recorded in this repository.
+- **History requests:** a `time_series` request (`interval=1min`, `outputsize=5000`, UTC) costs 1 REST credit.
+  - The app's initial load is one request for 1,500 candles.
+  - Each older page is one request: 1,500 candles when panning, 5,000 when filling a coarse timeframe.
+  - The relay caps a window at 5,000 minutes, which matches the provider's per-request row limit, and paces requests at or below `min(480, TWELVE_DATA_REST_CREDITS_PER_MINUTE)` per minute.
+- **No fabrication:** minutes the provider omits stay missing in the Integrity Lens. Nothing is interpolated or forward-filled.

@@ -16,7 +16,8 @@ The [challenge](docs/CHALLENGE.md) asks for a charting library with no Chart.js,
 | Rendering | Native Canvas 2D: a base layer plus an overlay layer, high-DPI, drawn on demand |
 | Runtime dependencies | **None** |
 | Dev tooling | Vite (build), Vitest (unit/integration), Playwright-core (browser checks, run from a scratch directory, not a project dependency) |
-| Live data | Twelve Data, through an optional **localhost relay** that keeps the key server-side; a seeded `MockFeed` for offline, deterministic simulation |
+| Live data | Twelve Data through the bundled **Node relay**: one web service that serves the app and keeps the key server-side. The seeded `MockFeed` remains a library export for tests; the app never shows simulated data |
+| Hosting | One Render web service (`render.yaml`); no database, no separate static host |
 
 ## Features
 
@@ -28,6 +29,7 @@ The [challenge](docs/CHALLENGE.md) asks for a charting library with no Chart.js,
 - Live updates: provisional candle revisions, bucket finalization, deduplication, out-of-order and late-tick handling, and authoritative history reconciliation.
 - Reconnects with bounded backoff and jitter, plus backfill. Feed disconnection is reported separately from confirmed missing intervals.
 - Historical viewport is preserved during live updates; "follow live" is opt-in.
+- Opens on 1,500 one-minute candles with the latest 150 in view. Older pages load on demand as you pan towards the oldest candle (`LiveChartController.loadOlder`, `PulseChart.mergeHistory`), and coarse timeframes load enough 1m history for a full view.
 - `destroy()` is idempotent and releases listeners, frames, observers and subscriptions. The live controller also aborts requests and closes its feed.
 
 ### The two innovations
@@ -58,26 +60,61 @@ Library artifacts (`npm run build:lib`):
 
 `package.json` `exports`: `"pulsechart"` maps to the readable ESM and `"pulsechart/min"` to the minified build; both share the same types.
 
-## Run the demo
+## Run the app
 
-**Simulation** (offline and deterministic; this is what a public deployment serves):
+The app is live-only: it connects to the relay on the same origin, loads history and streams ticks. If live data is not available it says so and shows no candles; it never substitutes simulated data.
 
-```sh
-npx vite --config vite.demo.config.ts      # dev server
-# or: npm run build:demo && serve dist/demo with any static server
-```
-
-The **SIMULATED DATA** badge, the chaos-test buttons (Inject feed faults, Backfill gap, Correct candle) and the Integrity Lens let you reproduce duplicates, late ticks, disconnects, gap backfill and corrections.
-
-**Local Live** (real Twelve Data; the key never reaches the browser):
+**Local development** (loopback only; the key stays in the Node process):
 
 ```sh
-cp .env.example .env.local        # fill in TWELVE_DATA_API_KEY, TWELVE_DATA_ALLOWED_SYMBOL=BTC/USD, credits/min
+cp .env.example .env.local      # TWELVE_DATA_API_KEY, TWELVE_DATA_ALLOWED_SYMBOL=BTC/USD, credits/min, PULSECHART_LIVE_ENABLED=1
+npm ci
 npm run build
-PULSECHART_LOCAL_LIVE=1 npm run serve:local      # http://127.0.0.1:4174 (PULSECHART_PORT to change)
+npm start                       # http://127.0.0.1:4174  (PULSECHART_PORT to change)
 ```
 
-The relay binds to `127.0.0.1` only. It holds the single upstream WebSocket and the REST scheduler, and serves the built demo, `/api/history` and `/api/events` (SSE). `/api/diagnostics` reports resource counts only. Use credentials you are authorized to use; see [market-data permissions](docs/data-provider.md#phase-6-permission-and-deployment-status-2026-12-13).
+Without `PORT` the relay binds `127.0.0.1`. During UI work you can run `npx vite --config vite.demo.config.ts` instead, but it has no relay, so the app shows "Relay unreachable".
+
+**Relay endpoints** (same origin, `GET` only):
+
+| Path | Purpose |
+|---|---|
+| `/` and `/assets/*` | Built app. Fingerprinted assets are cached as immutable, HTML is `no-cache`, and a CSP is sent with every response |
+| `/healthz` | Health check: `{status, live}` with no data. Returns 503 while shutting down |
+| `/api/config` | Whether live data is enabled, and the allowed symbols |
+| `/api/history?symbol&timeframe=1m&from&to` | Up to 5,000 one-minute candles a request. Minute-aligned, cached for 15 s, coalesced, rate-limited per address and capped in concurrency |
+| `/api/events?symbol` | Server-sent events (`tick`, `status`), capped globally and per address |
+| `/api/diagnostics` | Resource counts only (streams, sockets, cache), no data |
+
+## Deploy on Render
+
+One **Web Service** serves the frontend, the API and the SSE stream. `render.yaml` is a ready Blueprint.
+
+| Setting | Value |
+|---|---|
+| Runtime | Node 22 (`.node-version`, `engines`) |
+| Build command | `npm ci --include=dev && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/healthz` |
+
+`--include=dev` matters: with `NODE_ENV=production`, `npm ci` would skip Vite and TypeScript and the build would fail. The server reads Render's `PORT` and binds `0.0.0.0`.
+
+**Environment variables**
+
+| Name | Required | Value |
+|---|---|---|
+| `TWELVE_DATA_API_KEY` | yes, **secret** | Enter it in the Render dashboard only, never in git |
+| `TWELVE_DATA_ALLOWED_SYMBOL` | yes | `BTC/USD` (comma-separated allow-list, at most 5) |
+| `TWELVE_DATA_REST_CREDITS_PER_MINUTE` | recommended | Your verified plan limit. The relay never exceeds 480 |
+| `PULSECHART_LIVE_ENABLED` | yes | `1` |
+| `PULSECHART_PUBLIC_LIVE_AUTHORIZED` | for live prices | `1` **only after written authorization to display Twelve Data prices publicly**. Without it, the deployed site shows "Live data unavailable" and serves no market data |
+| `PULSECHART_TRUST_PROXY` | yes on Render | `1`, so per-client limits use `X-Forwarded-For` |
+| `NODE_ENV` | yes | `production` |
+| `PULSECHART_MAX_CLIENTS`, `PULSECHART_MAX_CLIENTS_PER_IP`, `PULSECHART_MAX_PENDING_HISTORY`, `PULSECHART_HISTORY_PER_IP_PER_MINUTE` | optional | Defaults: 100, 4, 8, 30 |
+
+**Behaviour on Render**
+- **Restarts:** on deploy or restart, SIGTERM closes the streams with a `reconnecting` status. Browsers reconnect and backfill the missed minutes.
+- **Free instances:** they sleep when idle, which drops the upstream socket, so the Blueprint uses `starter`.
 
 ## Use the library
 
@@ -122,8 +159,8 @@ Bundle sizes:
 
 | Bundle | Raw | gzip-9 |
 |---|---|---|
-| `pulsechart.min.js` | 46,592 B | 14,650 B |
-| `pulsechart.js` (unminified) | 60,211 B | 16,601 B |
+| `pulsechart.min.js` | 48,489 B | 15,197 B |
+| `pulsechart.js` (unminified) | 63,664 B | 17,624 B |
 
 The project target is a minified bundle under 50,000 B.
 
@@ -135,21 +172,22 @@ src/core     pure TypeScript: types, validation, SeriesStore, ChartState, scales
 src/browser  PulseChart: Canvas renderer (base + overlay), rAF scheduler, pointer/wheel/touch gestures, resize.
 src/feed     FeedAdapter, MockFeed, LiveChartController, FeedSession (history/live race, backfill),
              LocalRelayFeed (SSE), Twelve Data adapter + shared WebSocket + REST scheduler (relay/server side).
-server       localhost relay (Node http), keeps the credential out of the browser.
+server       single-service relay (Node http): serves dist/demo, /api/history (cached, paced), /api/events (SSE),
+             /healthz; config.ts holds the pure, tested limits, cache and live-data authorization gate.
 ```
 
 For the details and the Flutter portability notes, see [docs/architecture.md](docs/architecture.md). For decisions and rejected options, see [docs/decisions.md](docs/decisions.md).
 
 ## Tests and verification
 
-`npm test` runs core math, aggregation and reconciliation, analytics and integrity, renderer, interactions, chart lifecycle (200 create/destroy cycles with resource accounting), and transport destroy races. The browser verification scripts live in `bench/`. They need `playwright-core` 1.57 and its Chromium, which are deliberately not project dependencies, so install them in a scratch directory and run the scripts from there with the repo served locally (`demo-verify.mjs`, `live-verify.mjs`, `memory-run.mjs`, `run.mjs`). Their recorded outputs are in `docs/evidence/`, and requirement traceability is in [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
+`npm test` runs core math, aggregation and reconciliation, analytics and integrity, renderer, interactions, chart lifecycle (200 create/destroy cycles with resource accounting), and transport destroy races. The browser verification scripts live in `bench/`. They need `playwright-core` 1.57 and its Chromium, which are deliberately not project dependencies, so install them in a scratch directory and run the scripts from there (`live-verify.mjs` starts the built relay itself; `memory-run.mjs`, `run.mjs`). Their recorded outputs are in `docs/evidence/`, and requirement traceability is in [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 
 ## Known limitations
 
 See [docs/limitations.md](docs/limitations.md). In short:
 - No real-user validation and no physical mobile device test.
 - Twelve Data timestamps are minute-resolution, so repeated prices within a minute can't be told apart from duplicates.
-- Public display of live Twelve Data is not authorized here, so the public demo is Simulation-only.
+- Public display of live Twelve Data is not authorized here, so a public deployment shows \"Live data unavailable\" until `PULSECHART_PUBLIC_LIVE_AUTHORIZED=1` is set by someone holding that authorization.
 - No Flutter implementation exists; only the portable contracts do.
 
 ## Repository and demo
@@ -157,16 +195,14 @@ See [docs/limitations.md](docs/limitations.md). In short:
 - Repository: https://github.com/aflahkmpython/PulseChart-TwelveData
 - Clone: `git clone https://github.com/aflahkmpython/PulseChart-TwelveData.git && cd PulseChart-TwelveData && npm install`
 - This public history is a sanitized copy of the private development repository: Local Live screenshots and logs showing Twelve Data prices were removed from every commit with `git filter-repo`. Their observations are summarized in [docs/data-provider.md](docs/data-provider.md).
-- Public demo: **not deployed yet.** A `vercel.json` for the Simulation-only static build is included, and the build was verified locally under its Content-Security-Policy; see [docs/limitations.md](docs/limitations.md#deployment).
+- Deployment: **not deployed yet.** A Render Blueprint (`render.yaml`) is included; see [Deploy on Render](#deploy-on-render).
 
 ## Demo guide (5 minutes)
 
-1. Open the demo. The **SIMULATED DATA** badge is shown, and history plus a 1 Hz feed are running.
-2. Click **Integrity Lens**. The seeded missing minute shows as a red stripe, and coverage reads 99.72%.
-3. Click **Select range** and drag across the stripe. The statistics show *incomplete*, 99% coverage and a warning.
-4. Click **Backfill gap**. The stripe turns amber (backfilling), then green (filled), coverage reaches 100%, and the range becomes *complete*.
-5. Click **Correct candle**. A ◆ marker appears, corrections go to 1, and the affected statistics change.
-6. Click **Inject feed faults**. Duplicate/superseded and reconnect counts go up, and the chart neither flickers nor jumps.
-7. Switch timeframes, zoom and pan. The UTC selection and its statistics stay unchanged.
-8. Click **Download JSON** for the agent-readable snapshot (`schemaVersion: 1`, `simulated: true`).
-9. Optional: with an authorized key, run Local Live (see above) to do the same on real BTC/USD.
+1. Open the app. The badge reads **LIVE · TWELVE DATA**, and the status shows the last update time and its age. 1,500 one-minute candles are loaded, with the latest 150 in view.
+2. Drag the chart to the right, towards older data. Near the oldest candle another page loads, and the history line under the chart shows the new count and start time. Live ticks keep arriving while you look at the past.
+3. Switch to **1h**. The app loads enough 1m history for a full hourly view and fits the view to the data, so there is no empty space. **Go Live** returns to the latest candle.
+4. Click **Integrity Lens**. Coverage, missing or backfilled minutes, corrections, duplicates and reconnects come from the real feed.
+5. Click **Select range** and drag. You get return, drawdown, volatility and coverage, with warnings such as "volume unavailable".
+6. Click **Download JSON** for the agent-readable snapshot (`schemaVersion: 1`, `simulated: false`).
+7. Stop and restart the server. The badge shows **RECONNECTING**, the candles stay on screen, the missed minutes backfill and reconnects reads 1.

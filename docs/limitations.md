@@ -33,8 +33,15 @@ These are stated plainly. None is hidden by a PASS elsewhere.
 - Evidence files showing Twelve Data prices were removed from the working tree and are gitignored. In this public repository they were also removed from all historical commits with `git filter-repo`, so commit IDs differ from the private development repository.
 
 ## Deployment
-- **Not deployed.** No Vercel or Netlify CLI or login exists on the development machine. `vercel.json` builds the Simulation-only demo (`npm run build:demo`, output `dist/demo`) with a strict Content-Security-Policy. That build was verified locally under the same CSP on a non-localhost hostname: no `/api` requests, no CSP violations, no page errors.
-- Public display of live Twelve Data prices is **not authorized** by anything in this repository (see `docs/data-provider.md`). The public demo must stay in Simulation mode until written permission exists.
+- **Not deployed.** The app is live-only and runs as one Render web service (`render.yaml`): the Node relay serves the built frontend, `/api/*` and SSE. The former Simulation-only `vercel.json` was removed, because a static host cannot run the relay.
+- Public display of live Twelve Data prices is **not authorized** by anything in this repository (see `docs/data-provider.md`). On any non-loopback host the relay serves market data only when `PULSECHART_PUBLIC_LIVE_AUTHORIZED=1`. Without it the deployed site shows "Live data unavailable" and no candles. It never falls back to simulated data.
+- **Not validated:** Render-specific behaviour (proxy buffering of SSE, idle timeouts, instance restarts) has not been checked on Render itself. Locally, SIGTERM shutdown, 503-reopen and reconnect backfill were verified.
+- **Single instance:** caches, limits and the upstream socket are per process. Horizontal scaling would need one upstream socket per instance (more provider connections) and per-instance limits.
+
+## Historical depth
+- The app opens with 1,500 one-minute candles (25 hours) and pages further back on demand, at up to 5,000 candles per provider request, which is Twelve Data's `outputsize` maximum. Coarse timeframes are aggregated from 1m. A full 150-candle 1h view needs about 9,000 minutes, so it costs about two extra requests; coverage loading is bounded to 4 pages per switch.
+- An empty page is taken as the start of the provider's data, and paging stops. A provider outage that returns an empty window would also stop paging until reload.
+- Retention is bounded at 50,000 one-minute candles per series (`maxCandles`). Once the store is full, candles older than the oldest retained one are rejected rather than evicting recent data.
 
 ## Scope
 - **No Flutter implementation exists.** Only portable contracts exist: explicit types, pure math, platform-neutral geometry, and injected clocks and transports (see `docs/architecture.md`).

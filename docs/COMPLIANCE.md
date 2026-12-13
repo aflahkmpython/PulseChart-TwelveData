@@ -146,3 +146,36 @@ Phases 1–4 recorded Vite's printed `dist/lib/pulsechart.js` size as "minified"
 - A Dart port.
 - Public deployment: no hosting CLI or credentials on this machine; Simulation-only `vercel.json` prepared.
 - Public display of Twelve Data: no written permission, so BLOCKED.
+
+## Live-only single-service deployment and historical paging (2026-12-13, uncommitted)
+
+Scope: the demo is now a live-only app served by one Node web service (Render Blueprint `render.yaml`). The Simulation and Local Live selector, fault injection and `vercel.json` were removed. `MockFeed` is still exported and used by the tests. Historical paging was added (`LiveChartController.loadOlder`, `PulseChart.mergeHistory`, `getHistoryRange`, `getCandleCount`, `initialVisibleCandles`).
+
+| Check | Command | Result |
+|---|---|---|
+| Strict typecheck | `npm run typecheck` | PASS |
+| Tests | `npm test` | 85/85 in 13 files: the original 70 unchanged, plus 10 relay config/limit/cache/reopen tests (`tests/server.test.ts`) and 5 paging tests (`tests/history.test.ts`) |
+| Builds | `npm run build` (library + types, app, server) | PASS |
+| Bundle | `npm run size` | `pulsechart.min.js` 48,489 B (15,197 gzip-9), under the 50,000 B target; `pulsechart.js` 63,664 B (17,624). `npm ls --omit=dev`: empty |
+| Live browser verification | `node bench/live-verify.mjs <out>` | `docs/evidence/live-only-verify.txt` |
+
+**Observed (live BTC/USD, Chromium 143)**
+- **Hosted without authorization:** `/api/config` returned `not-authorized`, and `/api/history` and `/api/events` returned 403. The page showed UNAVAILABLE with 0 canvases and 0 page errors.
+- **Static serving:** the CSP is present, HTML is `no-cache` and assets are `immutable`. Path traversal returned 403 or 404, POST returned 405, `HEAD /` returned 200. SIGTERM exit took 2–18 ms with no stream open and 3.5 s with an open stream.
+- **Startup:** LIVE in 771 ms, holding 1,498 one-minute candles with 150 visible.
+- **Paging back:** panning toward the oldest candle loaded a page, giving 2,999 candles (2,999 of 3,000 expected; 1 provider gap left missing). Live ticks kept arriving while the view was historical.
+- **Timeframes:** 5m and 15m needed no extra requests (150 visible). 1h loaded two 5,000-candle pages, giving 12,998 held and 150 visible. Returning to 1m showed 150 visible.
+- **Range analytics:** 66 of 66 candles, coverage 100%, volume unavailable with a warning. The export was `schemaVersion 1` with `simulated: false`. The selection was kept across timeframes.
+- **History cache:** a repeated request was served the same body from cache.
+- **Stream limits:** a fifth stream from one address got 503; closing the extras brought the count back to 1.
+- **Outage (SIGTERM, 66 s down, restart):** the badge showed RECONNECTING with the candles kept, then returned to LIVE. Reconnects 1 and corrections 1 (from the reconnect backfill).
+- **Backfill: PARTIAL.** The *backfilling* state was not caught by 100 ms sampling in this run; the pre-paging run of the same script on the same build path observed 0 → 1 → 0 and 1 filled. In this run the outage minute was not returned by provider REST history and stays *missing* (it was not fabricated).
+- **Cleanup:** reload left 1 stream; navigating away left 0 streams and 0 upstream connections.
+- **Authorization gate:** the hosted, authorized configuration returned `enabled`.
+- **Credentials:** 0 occurrences in browser requests, responses, API bodies or the export.
+
+**Not run / blocked**
+- **Render deployment:** NOT RUN. Not authorized in this task, and not done.
+- **Render proxy behaviour for SSE:** NOT RUN.
+- **Public display of Twelve Data prices:** BLOCKED. There is no written authorization, and the gate defaults closed.
+- **Firefox, Safari and physical mobile devices:** NOT RUN.

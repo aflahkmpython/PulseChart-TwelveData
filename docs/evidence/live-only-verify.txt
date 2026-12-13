@@ -1,0 +1,41 @@
+Live-only single-service verification, 2026-12-13. macOS, Node v24.14.1, Chromium 143 via playwright-core 1.57 (scratch install).
+Command: TWELVE_DATA_API_KEY=… TWELVE_DATA_ALLOWED_SYMBOL=BTC/USD node bench/live-verify.mjs <outdir>   (after npm run build; key injected from a gitignored file into the process environment only)
+Counts and states only; no prices. Screenshot and range export were kept outside the repository because they contain Twelve Data prices.
+
+A. hosted, unauthorized: PulseChart relay on 0.0.0.0:4176; live: not-authorized
+  /healthz 200 | /api/config {"liveAvailable":false,"state":"not-authorized","provider":"Twelve Data","symbol":null,"symbols":[]}
+  /api/history 403 | /api/events 403
+  GET /  200 no-cache | CSP: present | HEAD / 200
+  asset 200 text/javascript; charset=utf-8 public, max-age=31536000, immutable | traversal 403 404 | POST 405
+  page: UNAVAILABLE | Live data unavailable | message: Live market data is not enabled on this deployment: public display has not been authorized under the data provider's terms. No simulated data is shown in its place.
+  canvases: 0 | page errors: 0
+  SIGTERM exit ms: 3
+B. live, loopback: PulseChart relay on 127.0.0.1:4177; live: enabled (BTC/USD)
+  LIVE after ms: 771 | status: Live · no ticks yet
+  integrity: {"Connection":"connected","Last event":"unavailable","Coverage":"100.00%","Finalized / expected":"1498 / 1498","Missing gaps":"0","Backfilling":"0","Filled":"0","Corrections":"0","Duplicate / superseded ticks":"0","Reconnects":"0"}
+  first tick received; diagnostics: {"streams":1,"pendingHistory":0,"cachedHistory":1,"socketState":"open","symbols":1,"connections":1}
+  startup history: {"held1m":1498,"visibleCandles":150,"timeframe":"1m","mode":"following live"} | integrity: 1498 / 1499
+  after panning back: {"held1m":2999,"visibleCandles":150,"timeframe":"1m","mode":"historical view"}
+  live ticks kept arriving while panned back: true
+  integrity after paging: {"finalizedExpected":"2999 / 3000","coverage":"99.97%","missing":"1","corrections":"0"}
+  5m: {"held1m":2999,"visibleCandles":150,"timeframe":"5m","mode":"following live"}
+  15m: {"held1m":2999,"visibleCandles":150,"timeframe":"15m","mode":"following live"}
+  1h: {"held1m":12998,"visibleCandles":150,"timeframe":"1h","mode":"following live"}
+  back to 1m: {"held1m":12998,"visibleCandles":150,"timeframe":"1m","mode":"following live"}
+  range: {"candles":"66 / 66","coverage":"100.00%","status":"complete","returnShown":true,"volume":"unavailable"} | warnings: 1
+  export: schemaVersion 1 | source Twelve Data via PulseChart relay | simulated false | keys 20
+  selection kept across timeframes: true
+  history x2: 200 200 same body: true | cachedHistory: 5
+  extra streams from same address: [200,200,200,503] | diagnostics streams: 4
+  after closing extras, streams: 1
+  SIGTERM exit ms: 3515
+  during outage: RECONNECTING | Reconnecting… · last update hh:mm:ss UTC (10s ago)
+  recovery states: ["backfilling 0 / reconnects 0","backfilling 0 / reconnects 1"]
+  after recovery: LIVE · TWELVE DATA | integrity: {"connection":"connected","coverage":"99.98%","missing":"2","filled":"0","corrections":"1","reconnects":"1"}
+  after reload, diagnostics: {"streams":1,"pendingHistory":0,"cachedHistory":2,"socketState":"open","symbols":1,"connections":1}
+  after navigation away, diagnostics: {"streams":0,"pendingHistory":0,"cachedHistory":2,"socketState":"idle","symbols":0,"connections":0}
+  same-origin paths requested: ["/","/api/config","/api/events","/api/history","/assets/index-3W0eSZds.js","/assets/index-Cxp4V_gX.css"] | page errors: 0
+  SIGTERM exit ms: 18
+C. hosted, authorized: PulseChart relay on 0.0.0.0:4178; live: enabled (BTC/USD) | /api/config {"liveAvailable":true,"state":"enabled","provider":"Twelve Data","symbol":"BTC/USD","symbols":["BTC/USD"]}
+  SIGTERM exit ms: 2
+credential occurrences in browser requests, responses, API bodies and export: 0

@@ -11,7 +11,8 @@
     "build": "npm run build:lib && npm run build:demo && vite build --config vite.server.config.ts",
     "size": "node scripts/size.mjs",
     "examples": "npm run build:lib && tsc -p examples/typescript && node scripts/static-server.mjs . 4180",
-    "serve:local": "node dist/server/server.js"
+    "serve:local": "node dist/server/server.js",
+    "start": "node dist/server/server.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -34,5 +35,8 @@
   "files": [
     "dist/lib"
   ],
-  "sideEffects": false
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.4"
+  }
 }

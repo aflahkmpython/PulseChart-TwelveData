@@ -1,90 +1,136 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>PulseChart</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<main>
-<header>
-  <h1>PulseChart</h1>
-  <span id="mode-badge" class="badge sim">SIMULATED DATA</span>
-  <p id="mode-label">Simulated BTC/USD feed (seeded MockFeed, not market data)</p>
-  <span id="health" class="pill" role="status" aria-live="polite">Connection: connecting</span>
-</header>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 3v2.5h2.5"/></symbol>
+  <symbol id="i-live" viewBox="0 0 16 16"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 16 16"><path d="M8 2v4M8 10v4M2 8h4M10 8h4"/><circle cx="8" cy="8" r="1.2"/></symbol>
+  <symbol id="i-range" viewBox="0 0 16 16"><path d="M3 2v12M13 2v12M5 8h6M6.5 6.5L5 8l1.5 1.5M9.5 6.5L11 8l-1.5 1.5"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 16 16"><path d="M2 13h12M3 10l3-4 3 2 4-5"/><path d="M10 9.5h3v3.5h-3z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M10 3v10"/></symbol>
+</svg>
 
-<div class="toolbar">
-  <div class="group" role="group" aria-label="Data source">
-    <span class="group-label">Source</span>
-    <button id="mode-mock" aria-pressed="true">Simulation</button>
-    <button id="mode-live" disabled title="Requires the optional localhost relay with authorized credentials">Local Live</button>
-  </div>
-  <div class="group" role="group" aria-label="Chaos testing (simulation only)">
-    <span class="group-label">Chaos test</span>
-    <button id="chaos">Inject feed faults</button>
-    <button id="recover-mock">Backfill gap</button>
-    <button id="correct-mock">Correct candle</button>
-  </div>
-</div>
-
-<div class="toolbar">
-  <div class="group" role="group" aria-label="Timeframe">
-    <span class="group-label">Timeframe</span>
-    <button data-timeframe="1m" aria-pressed="true">1m</button>
-    <button data-timeframe="5m" aria-pressed="false">5m</button>
-    <button data-timeframe="15m" aria-pressed="false">15m</button>
-    <button data-timeframe="1h" aria-pressed="false">1h</button>
-  </div>
-  <div class="group" role="group" aria-label="View">
-    <span class="group-label">View</span>
-    <button id="zoom-in" aria-label="Zoom in">+</button>
-    <button id="zoom-out" aria-label="Zoom out">−</button>
-    <button id="reset">Reset</button>
-    <button id="go-live">Go Live</button>
-  </div>
-  <div class="group" role="group" aria-label="Analysis">
-    <span class="group-label">Analysis</span>
-    <button id="integrity-toggle" aria-pressed="false">Integrity Lens</button>
-    <button id="range-tool" aria-pressed="false">Select range</button>
-    <button id="range-clear">Clear range</button>
-  </div>
-</div>
-
-<section id="chart" aria-label="BTC/USD candlestick chart. Drag to pan, wheel or pinch to zoom. In range mode, drag to select; Escape cancels."></section>
-<div class="statusline">
-  <span id="viewport" aria-live="polite"></span>
-  <span id="inspection" aria-live="polite">Hover or touch the chart to inspect a candle.</span>
-</div>
-
-<div class="panels">
-  <section class="panel" aria-labelledby="health-title">
-    <h2 id="health-title">Data Integrity Lens</h2>
-    <dl id="integrity-summary" class="stats" aria-live="polite"></dl>
-    <p class="legend" aria-label="Overlay legend">
-      <span class="swatch missing"></span>missing
-      <span class="swatch backfill"></span>backfilling
-      <span class="swatch filled"></span>filled
-      <span class="swatch unavailable"></span>schedule unknown
-      <span class="correction">◆</span> historical correction
-    </p>
-  </section>
-  <section class="panel" aria-labelledby="range-title">
-    <h2 id="range-title">Smart Range Intelligence</h2>
-    <p id="range-empty" class="note">Press <b>Select range</b>, then drag across the chart (touch works too).</p>
-    <dl id="range-summary" class="stats" aria-live="polite"></dl>
-    <ul id="range-warnings" class="warnings"></ul>
-    <div class="export">
-      <button id="json-copy">Copy JSON</button>
-      <button id="json-download">Download JSON</button>
-      <span id="export-status" class="note" role="status"></span>
+<div class="app" id="app">
+  <header class="toolbar" aria-label="Chart toolbar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><span>PulseChart</span></div>
+    <div class="market" aria-live="polite">
+      <span id="symbol" class="symbol">—</span>
+      <span id="last-price" class="price num">—</span>
+      <span id="last-change" class="change num"></span>
     </div>
-  </section>
-</div>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="seg" role="group" aria-label="Timeframe">
+      <button data-timeframe="1m" aria-pressed="true" title="1-minute candles">1m</button>
+      <button data-timeframe="5m" aria-pressed="false" title="5-minute candles">5m</button>
+      <button data-timeframe="15m" aria-pressed="false" title="15-minute candles">15m</button>
+      <button data-timeframe="1h" aria-pressed="false" title="1-hour candles">1h</button>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="tools" role="group" aria-label="View">
+      <button id="zoom-in" class="icon" title="Zoom in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button>
+      <button id="zoom-out" class="icon" title="Zoom out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button>
+      <button id="reset" class="icon" title="Reset view" aria-label="Reset view"><svg><use href="#i-reset"/></svg></button>
+      <button id="go-live" title="Jump to the latest candle and follow live"><svg><use href="#i-live"/></svg><span>Go Live</span></button>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="tools" role="group" aria-label="Analysis">
+      <span id="inspect-indicator" class="indicator" title="Crosshair inspection: hover or touch the chart"><svg aria-hidden="true"><use href="#i-cross"/></svg><span>Inspect</span></span>
+      <button id="range-tool" aria-pressed="false" title="Select a time range (Esc cancels)"><svg><use href="#i-range"/></svg><span>Range</span></button>
+      <button id="integrity-toggle" aria-pressed="false" title="Show gaps, backfills and corrections on the chart"><svg><use href="#i-lens"/></svg><span>Integrity</span></button>
+    </div>
+    <div class="spacer"></div>
+    <span id="mode-badge" class="badge muted" role="status">LOADING</span>
+    <button id="theme-toggle" class="icon" title="Switch to dark theme" aria-label="Switch to dark theme"><svg><use href="#i-moon"/></svg></button>
+    <button id="inspector-toggle" class="icon" aria-pressed="true" aria-controls="inspector" title="Hide market inspector" aria-label="Hide market inspector"><svg><use href="#i-panel"/></svg></button>
+  </header>
 
-<p class="note">Every number shown is computed by the library from the candles on screen; nothing is hardcoded. "Unavailable" means the data needed for that statistic is missing, so no value is invented. BTC/USD is treated as continuously traded (24/7, UTC). Simulation is seeded and works offline. Local Live needs the localhost relay and authorized credentials.</p>
-</main>
+  <main class="workspace">
+    <section class="chart-area" aria-label="Chart">
+      <div class="ohlc" id="ohlc" aria-live="off">
+        <span id="ohlc-time" class="num muted-text">—</span>
+        <span><b>O</b> <i id="ohlc-o" class="num">—</i></span>
+        <span><b>H</b> <i id="ohlc-h" class="num">—</i></span>
+        <span><b>L</b> <i id="ohlc-l" class="num">—</i></span>
+        <span><b>C</b> <i id="ohlc-c" class="num">—</i></span>
+        <span><b>Chg</b> <i id="ohlc-chg" class="num">—</i></span>
+        <span><b>Vol</b> <i id="ohlc-v" class="num">—</i></span>
+        <span id="ohlc-flag" class="muted-text"></span>
+      </div>
+      <section id="chart" aria-label="Live candlestick chart. Drag to pan, wheel or pinch to zoom. In range mode, drag to select; Escape cancels."><div id="chart-message" class="chart-message" role="status">Connecting to live market data…</div></section>
+    </section>
+
+    <aside class="inspector" id="inspector" aria-label="Market inspector">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="tabs" role="tablist" aria-label="Inspector sections">
+        <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+        <button role="tab" id="tab-integrity" aria-controls="panel-integrity" aria-selected="false" tabindex="-1">Integrity</button>
+        <button role="tab" id="tab-range" aria-controls="panel-range" aria-selected="false" tabindex="-1">Range</button>
+        <button role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false" tabindex="-1">Agent Data</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+        <dl id="overview" class="kv"></dl>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-integrity" aria-labelledby="tab-integrity" hidden>
+        <h2>Data Integrity Lens</h2>
+        <dl id="integrity-summary" class="kv" aria-live="polite"></dl>
+        <label class="switch"><input type="checkbox" id="integrity-overlay"> Show integrity overlay on chart</label>
+        <p class="legend" aria-label="Overlay legend">
+          <span><i class="sw missing"></i>missing</span><span><i class="sw backfill"></i>backfilling</span><span><i class="sw filled"></i>filled</span><span><i class="sw unknown"></i>schedule unknown</span><span><i class="diamond">◆</i>correction</span>
+        </p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-range" aria-labelledby="tab-range" hidden>
+        <h2>Smart Range Intelligence</h2>
+        <div class="row-actions">
+          <button id="range-select" class="primary">Select range</button>
+          <button id="range-clear">Clear range</button>
+        </div>
+        <p id="range-empty" class="note">Choose <b>Select range</b>, then drag across the chart (touch works too).</p>
+        <dl id="range-summary" class="kv" aria-live="polite"></dl>
+        <ul id="range-warnings" class="warnings"></ul>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <h2>Agent-readable snapshot</h2>
+        <p class="note">Versioned JSON of the selected range, computed in this browser from the candles received. Download or copy it for scripts and agents; there is no hosted API.</p>
+        <dl id="agent-meta" class="kv"></dl>
+        <ul id="agent-warnings" class="warnings"></ul>
+        <div class="row-actions">
+          <button id="json-copy">Copy JSON</button>
+          <button id="json-download" class="primary">Download JSON</button>
+        </div>
+        <span id="export-status" class="note" role="status"></span>
+        <pre id="agent-json" class="json" tabindex="0" aria-label="JSON preview">Select a range to generate a snapshot.</pre>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar" aria-label="System status">
+    <span>Engine <b>Canvas2D</b></span>
+    <span>Provider <b>Twelve Data</b></span>
+    <span>Transport <b>SSE</b></span>
+    <span id="health" role="status" aria-live="polite">Connecting…</span>
+    <span id="candle-count" class="num"></span>
+    <span id="history-status" class="wide"></span>
+    <span id="viewport" class="wide"></span>
+    <span id="inspection" class="sr-only" aria-live="polite"></span>
+    <span id="symbol-note" class="sr-only"></span>
+    <span id="mode-label" class="sr-only"></span>
+  </footer>
+</div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ import { ChartInteractions } from "./interactions";
 import { DataIntegrity,cloneEvent,type DataHealth,type ConnectionHealth } from "../core/integrity";
 import { analyzeRange,exportAnalytics,type RangeAnalytics,type AnalyticalSnapshot } from "../core/analytics";
 import type { ExpectedSession } from "../core/gaps";
-export type ChartOptions={symbol?:string;timeframe?:Timeframe;colors?:Partial<ChartColors>;maxCandles?:number;minZoomCandles?:number;maxZoomCandles?:number;expectedSession?:ExpectedSession};
+export type ChartOptions={symbol?:string;timeframe?:Timeframe;colors?:Partial<ChartColors>;maxCandles?:number;initialVisibleCandles?:number;minZoomCandles?:number;maxZoomCandles?:number;expectedSession?:ExpectedSession};
 export type ChartEventMap={crosshair:HoverInfo|null;viewport:ChartSnapshot;integrity:DataHealth;range:TimeRange|null};
 export class PulseChart {
   private readonly store:SeriesStore;
@@ -40,16 +40,18 @@ export class PulseChart {
   private width=0;
   private dpr=1;
   private hasHistory=false;
+  private readonly visibleCandles:number;
   private hoverPriceScale:PriceScale|undefined;
   private stats:RenderStats={visibleCandles:0,displayCandles:0,unknownVolume:0};
   constructor(private readonly container:HTMLElement,options:ChartOptions={}){
     this.store=new SeriesStore(options.maxCandles);
+    this.visibleCandles=Math.max(2,Math.min(5000,Math.round(options.initialVisibleCandles??120)));
     const symbol=options.symbol??"BTC/USD",timeframe=options.timeframe??"1m";
     // Continuous-market assumption: BTC/USD trades 24/7, so every interval is expected. Other symbols default to "unknown" (null) rather than inventing closures.
     this.expected=options.expectedSession??(symbol==="BTC/USD"?()=>true:()=>null);
     this.integrity=new DataIntegrity(this.expected);
     this.healthCache=this.integrity.get();
-    this.state=new ChartState(symbol,timeframe,{from:0,to:120*timeframeMs[timeframe]},Math.max(0,container.clientWidth),options.minZoomCandles,options.maxZoomCandles);
+    this.state=new ChartState(symbol,timeframe,{from:0,to:this.visibleCandles*timeframeMs[timeframe]},Math.max(0,container.clientWidth),options.minZoomCandles,options.maxZoomCandles);
     this.host=document.createElement("div");this.host.className="pulsechart";this.host.style.cssText="position:relative;width:100%;height:100%;min-height:0;overflow:hidden";this.host.tabIndex=0;
     this.host.addEventListener?.("keydown",event=>{if(event.key==="Escape"){if(this.selectionDraft){this.interactions.cancelSelection();this.cancelSelect();}else{this.selectionMode=false;this.clearRangeSelection();}}},{signal:this.keyboardAbort.signal});
     this.base=document.createElement("canvas");this.overlay=document.createElement("canvas");
@@ -74,7 +76,23 @@ export class PulseChart {
   private cancelSelect():void{this.selectionDraft=undefined;this.invalidate(false,true);}
   private rebuild(timeframe:Timeframe):void{if(timeframe==="1m")return;const s=this.state.snapshot;this.store.setHistory(s.symbol,timeframe,aggregateCandles(this.store.all(s.symbol,"1m"),"1m",timeframe));}
   setHistory(candles:readonly Candle[]):void{if(this.destroyed)return;const s=this.state.snapshot;this.store.setHistory(s.symbol,"1m",candles);this.rebuild(s.timeframe);this.refreshBounds();if(!candles.length){this.hasHistory=false;this.integrity=new DataIntegrity(this.expected);this.emitIntegrity();}if(!this.hasHistory&&candles.length){const latest=this.latest();if(latest!==undefined)this.state.scrollToLive(bucketStart(latest,s.timeframe));this.hasHistory=true;this.emitViewport();}if(candles.length)this.refreshIntegrity();this.invalidate();}
-  reconcileHistory(candles:readonly Candle[]):void{
+  reconcileHistory(candles:readonly Candle[]):void{this.merge(candles,true);}
+  /**
+   * Adds older or missing finalized candles (for example a page loaded while the user pans back) without ending an
+   * in-progress backfill. The viewport stays where the user put it; overlapping candles that differ count as corrections.
+   */
+  mergeHistory(candles:readonly Candle[]):void{this.merge(candles,false);}
+  /** UTC span of the 1m history currently held, half-open, or null when empty. */
+  getHistoryRange():{from:number;to:number}|null{const symbol=this.state.snapshot.symbol,first=this.store.first(symbol,"1m"),last=this.store.last(symbol,"1m");return first&&last?{from:first.t,to:last.t+timeframeMs["1m"]}:null;}
+  /** Latest candle at the current timeframe (a copy), or null. */
+  getLatestCandle():Candle|null{const v=this.state.snapshot;return this.store.last(v.symbol,v.timeframe)??null;}
+  /** Candle starting exactly at `t` in the current timeframe (a copy), or null; never interpolated. */
+  getCandle(t:number):Candle|null{const v=this.state.snapshot;return this.store.at(v.symbol,v.timeframe,t)??null;}
+  /** Changes colours at runtime (for example a theme switch) without touching data, viewport or selection. */
+  setColors(colors:Partial<ChartColors>):void{if(this.destroyed)return;Object.assign(this.renderer.colors,colors);this.invalidate();}
+  /** Number of candles held at a timeframe (1m is canonical; others are aggregated from it). */
+  getCandleCount(timeframe:Timeframe=this.state.snapshot.timeframe):number{const minute=this.store.all(this.state.snapshot.symbol,"1m");if(timeframe==="1m")return minute.length;let count=0,last=Number.NaN;for(const c of minute){const b=bucketStart(c.t,timeframe);if(b!==last){count++;last=b;}}return count;}
+  private merge(candles:readonly Candle[],endBackfill:boolean):void{
     if(this.destroyed)return;
     const s=this.state.snapshot;let changed=false;
     for(const candle of candles){
@@ -83,12 +101,12 @@ export class PulseChart {
       if(prior?.closed&&result==="updated"&&(prior.o!==candle.o||prior.h!==candle.h||prior.l!==candle.l||prior.c!==candle.c||prior.v!==candle.v))this.integrity.recordCorrection(candle.t,Date.now(),prior,candle);
       if(result!=="duplicate"&&result!=="stale")changed=true;
     }
-    if(!changed){this.integrity.finishBackfill(true);this.emitIntegrity();return;}
+    if(!changed){if(endBackfill){this.integrity.finishBackfill(true);this.emitIntegrity();}return;}
     if(s.timeframe!=="1m")this.rebuild(s.timeframe);
     this.refreshBounds();
     const latest=this.latest();if(s.followLatest&&latest!==undefined){this.state.onLive(bucketStart(latest,s.timeframe));this.emitViewport();}
     // Refresh first so supplied intervals become "filled", then end the backfill (unsupplied ones return to missing or unknown).
-    this.refreshIntegrity();this.integrity.finishBackfill(true);this.emitIntegrity();this.invalidate();
+    this.refreshIntegrity();if(endBackfill)this.integrity.finishBackfill(true);this.emitIntegrity();this.invalidate();
   }
   pushUpdate(candle:Candle):void{if(this.destroyed)return;const s=this.state.snapshot;const prior=this.store.at(s.symbol,"1m",candle.t),previousLatest=this.latest();const result=this.store.upsert(s.symbol,"1m",candle);if(result==="duplicate"||result==="stale")return;const latest=this.latest();if(s.timeframe!=="1m"&&latest!==undefined){const start=bucketStart(candle.t,s.timeframe),parts=this.store.visible(s.symbol,"1m",start,start+timeframeMs[s.timeframe]);const derived=aggregateCandles(parts,"1m",s.timeframe)[0];if(derived)this.store.upsert(s.symbol,s.timeframe,derived,true);}this.refreshBounds();if(latest!==undefined&&candle.t===latest){this.state.onLive(bucketStart(latest,s.timeframe));if(s.followLatest)this.emitViewport();}// A revision of the still-open latest candle cannot change gaps or coverage: skip the O(n) integrity scan (benchmark: 17 ms at 50k).
     const structural=!prior||prior.closed!==candle.closed||previousLatest===undefined||candle.t>previousLatest||!!candle.closed;
@@ -100,7 +118,7 @@ export class PulseChart {
   private zoom(factor:number,x:number):void{if(this.destroyed||!Number.isFinite(factor)||factor<=0)return;const plot=chartPlot(this.width,this.height);if(plot.width<=0)return;const ratio=(Math.max(plot.left,Math.min(x,plot.left+plot.width))-plot.left)/plot.width;this.state.zoom(factor,ratio*this.width);this.clearCrosshair();this.invalidate();this.emitViewport();}
   zoomIn():void{this.zoom(1.25,this.width/2);}
   zoomOut():void{this.zoom(.8,this.width/2);}
-  resetViewport():void{if(this.destroyed)return;const s=this.state.snapshot,latest=this.latest();if(latest===undefined)return;const span=120*timeframeMs[s.timeframe],to=bucketStart(latest,s.timeframe)+timeframeMs[s.timeframe];this.state.setRange({from:to-span,to});this.state.scrollToLive(bucketStart(latest,s.timeframe));this.clearCrosshair();this.invalidate();this.emitViewport();}
+  resetViewport():void{if(this.destroyed)return;const s=this.state.snapshot,latest=this.latest();if(latest===undefined)return;const span=this.visibleCandles*timeframeMs[s.timeframe],to=bucketStart(latest,s.timeframe)+timeframeMs[s.timeframe];this.state.setRange({from:to-span,to});this.state.scrollToLive(bucketStart(latest,s.timeframe));this.clearCrosshair();this.invalidate();this.emitViewport();}
   scrollToLive():void{if(this.destroyed)return;const s=this.state.snapshot,latest=this.latest();if(latest===undefined)return;this.state.scrollToLive(bucketStart(latest,s.timeframe));this.clearCrosshair();this.invalidate();this.emitViewport();}
   setLiveFollow(enabled:boolean):void{if(this.destroyed)return;if(enabled){this.scrollToLive();return;}this.state.setFollowLatest(false);this.emitViewport();}
   getDataHealth():DataHealth{return{...this.healthCache,gaps:this.healthCache.gaps.map(g=>({...g})),events:this.healthCache.events.map(cloneEvent)};}
